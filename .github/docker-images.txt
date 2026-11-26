@@ -15,6 +15,6 @@ floci/floci-oci:0.7.0
 # keep the legacy control-plane fallback covered. Image bumps leave them alone.
 [pre-contract]
 floci/floci:2.3.0
-floci/floci-az:0.15.0
+floci/floci-az:0.17.0
 floci/floci-gcp:0.11.0
 floci/floci-oci:0.5.0
