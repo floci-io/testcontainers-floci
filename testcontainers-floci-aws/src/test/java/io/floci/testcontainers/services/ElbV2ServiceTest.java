@@ -3,8 +3,8 @@ package io.floci.testcontainers.services;
 import io.floci.testcontainers.FlociContainer;
 import org.junit.jupiter.api.*;
 import software.amazon.awssdk.core.SdkBytes;
-import software.amazon.awssdk.retries.api.BackoffStrategy;
 import software.amazon.awssdk.services.ec2.Ec2Client;
+import software.amazon.awssdk.services.ec2.model.AvailabilityZone;
 import software.amazon.awssdk.services.elasticloadbalancingv2.ElasticLoadBalancingV2Client;
 import software.amazon.awssdk.services.elasticloadbalancingv2.model.*;
 import software.amazon.awssdk.services.lambda.LambdaClient;
@@ -22,7 +22,6 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -43,7 +42,7 @@ class ElbV2ServiceTest extends AbstractServiceTest {
     static String lbArn;
     static String listenerArn;
     static String vpcId;
-    static final List<String> subnetIds = new ArrayList<>();
+    static List<String> subnetIds;
 
     @BeforeAll
     static void setUp() {
@@ -110,12 +109,17 @@ class ElbV2ServiceTest extends AbstractServiceTest {
     @Test
     @Order(3)
     void shouldCreateLoadBalancerAndForwardToLambda() throws Exception {
-        // An Application Load Balancer needs subnets in two Availability Zones, as on AWS (floci/floci 2.6.0+).
-        vpcId = ec2.createVpc(b -> b.cidrBlock("10.10.0.0/16")).vpc().vpcId();
-        subnetIds.add(ec2.createSubnet(b -> b.vpcId(vpcId).cidrBlock("10.10.1.0/24").availabilityZone("us-east-1a"))
-                .subnet().subnetId());
-        subnetIds.add(ec2.createSubnet(b -> b.vpcId(vpcId).cidrBlock("10.10.2.0/24").availabilityZone("us-east-1b"))
-                .subnet().subnetId());
+        // An Application Load Balancer needs subnets in at least two Availability Zones
+        vpcId = ec2.createVpc(b -> b.cidrBlock("10.42.0.0/16")).vpc().vpcId();
+        List<String> zones = ec2.describeAvailabilityZones().availabilityZones().stream()
+                .map(AvailabilityZone::zoneName)
+                .limit(2)
+                .toList();
+        subnetIds = List.of(
+                ec2.createSubnet(b -> b.vpcId(vpcId).cidrBlock("10.42.1.0/24").availabilityZone(zones.get(0)))
+                        .subnet().subnetId(),
+                ec2.createSubnet(b -> b.vpcId(vpcId).cidrBlock("10.42.2.0/24").availabilityZone(zones.get(1)))
+                        .subnet().subnetId());
 
         lbArn = elbV2.createLoadBalancer(b -> b
                         .name("lambda-lb-" + System.currentTimeMillis())
@@ -155,10 +159,9 @@ class ElbV2ServiceTest extends AbstractServiceTest {
         elbV2.deleteTargetGroup(b -> b.targetGroupArn(tgArn));
         lambda.deleteFunctionUrlConfig(b -> b.functionName(functionName));
         lambda.deleteFunction(b -> b.functionName(functionName));
-        subnetIds.forEach(id -> ec2.deleteSubnet(b -> b.subnetId(id)));
+        subnetIds.forEach(subnetId -> ec2.deleteSubnet(b -> b.subnetId(subnetId)));
         ec2.deleteVpc(b -> b.vpcId(vpcId));
 
-        // A deleted listener is not found, as on AWS (floci/floci 2.6.0+; older images answered an empty list).
         assertThatThrownBy(() -> elbV2.describeListeners(b -> b.listenerArns(listenerArn)))
                 .isInstanceOf(ListenerNotFoundException.class);
         assertThatThrownBy(() -> elbV2.describeLoadBalancers(b -> b.loadBalancerArns(lbArn)))
