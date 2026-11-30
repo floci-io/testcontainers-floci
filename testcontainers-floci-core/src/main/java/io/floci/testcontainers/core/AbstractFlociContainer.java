@@ -18,18 +18,12 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.ResourceReaper;
 import org.testcontainers.utility.TestcontainersConfiguration;
 
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLEngine;
-import javax.net.ssl.TrustManager;
-import javax.net.ssl.X509ExtendedTrustManager;
+import javax.net.ssl.SSLHandshakeException;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
 import java.io.IOException;
-import java.net.Socket;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.security.GeneralSecurityException;
-import java.security.cert.X509Certificate;
+import java.net.InetSocketAddress;
+import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -221,64 +215,64 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     @Override
     protected void containerIsStarted(InspectContainerResponse containerInfo) {
         super.containerIsStarted(containerInfo);
-        if (isTlsEnabledInEnv()) {
+        if (isTlsEnabled()) {
             awaitHttpsHandshake(DEFAULT_STARTUP_TIMEOUT);
         }
     }
 
-    private boolean isTlsEnabledInEnv() {
+    /**
+     * Returns whether TLS is enabled, decided from the container's final environment ({@code <prefix>TLS_ENABLED}
+     * set to {@code true}): set by the cloud's TLS configuration, or directly via {@link #withEnv(String, String)}.
+     *
+     * @return {@code true} if TLS is enabled
+     */
+    protected final boolean isTlsEnabled() {
         return "true".equalsIgnoreCase(getEnvMap().get(descriptor.getEnvPrefix() + "TLS_ENABLED"));
     }
 
     private void awaitHttpsHandshake(Duration timeout) {
-        URI uri = URI.create(String.format("https://%s:%d/health", getHost(), getMappedPort(descriptor.getPort())));
-        HttpClient client = HttpClient.newBuilder()
-                .sslContext(handshakeProbeContext())
-                .connectTimeout(Duration.ofSeconds(5))
-                .build();
-        HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).GET().build();
+        String host = getHost();
+        int port = getMappedPort(descriptor.getPort());
         long deadline = System.nanoTime() + timeout.toNanos();
         IOException last = null;
         while (System.nanoTime() < deadline) {
             try {
-                client.send(request, HttpResponse.BodyHandlers.discarding());
-                return;
+                if (completesTlsHandshake(host, port)) {
+                    return;
+                }
             } catch (IOException e) {
                 last = e;
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                throw new ContainerLaunchException("Interrupted while waiting for HTTPS on " + uri, e);
             }
             try {
                 Thread.sleep(250);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                throw new ContainerLaunchException("Interrupted while waiting for HTTPS on " + uri, e);
+                throw new ContainerLaunchException("Interrupted while waiting for HTTPS on " + host + ":" + port, e);
             }
         }
-        throw new ContainerLaunchException("HTTPS on " + uri + " did not complete a TLS handshake within " + timeout, last);
+        throw new ContainerLaunchException("HTTPS on " + host + ":" + port + " did not complete a TLS handshake within "
+                + timeout, last);
     }
 
     /**
-     * An SSL context that accepts any certificate, used only to probe that the HTTPS listener is up. An extended trust
-     * manager is used so the JDK adds no hostname check of its own to the probe.
+     * Probes whether the HTTPS listener is up, with the JVM's default trust. The emulator's certificate is usually not
+     * trusted by the JVM, so a handshake that fails on validating the certificate also counts: the server has then
+     * already answered with its certificate. Any other failure (connection refused, reset or cut off mid-handshake)
+     * means the listener is not up yet.
      */
-    private static SSLContext handshakeProbeContext() {
-        TrustManager acceptAll = new X509ExtendedTrustManager() {
-            @Override public void checkClientTrusted(X509Certificate[] chain, String authType) { }
-            @Override public void checkServerTrusted(X509Certificate[] chain, String authType) { }
-            @Override public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) { }
-            @Override public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) { }
-            @Override public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) { }
-            @Override public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) { }
-            @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
-        };
-        try {
-            SSLContext context = SSLContext.getInstance("TLS");
-            context.init(null, new TrustManager[] {acceptAll}, null);
-            return context;
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Cannot create the TLS probe context", e);
+    static boolean completesTlsHandshake(String host, int port) throws IOException {
+        try (SSLSocket socket = (SSLSocket) SSLSocketFactory.getDefault().createSocket()) {
+            socket.connect(new InetSocketAddress(host, port), 5_000);
+            socket.setSoTimeout(5_000);
+            socket.startHandshake();
+            return true;
+        } catch (SSLHandshakeException e) {
+            for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+                if (cause instanceof CertificateException) {
+                    return true;
+                }
+            }
+            throw e;
         }
     }
 

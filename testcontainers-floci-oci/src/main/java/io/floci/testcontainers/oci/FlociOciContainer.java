@@ -183,16 +183,19 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      * {@code GET /_floci/tls-cert}. Images before 0.7.0 have no such endpoint; there the certificate file is copied
      * out of the container instead. Import it into the trust store of HTTPS clients.
      *
+     * <p>TLS counts as enabled when the container's environment sets {@code FLOCI_OCI_TLS_ENABLED=true}, which
+     * {@link #withTlsConfig(Consumer)} does; setting it via {@link #withEnv(String, String)} works too.
+     *
      * @return the PEM-encoded TLS certificate
      * @throws IllegalStateException if TLS is not enabled
      */
     public String getTlsCertificate() {
-        if (!tlsConfig.isEnabled()) {
+        if (!isTlsEnabled()) {
             throw new IllegalStateException("TLS is not enabled, see withTlsConfig(...)");
         }
 
         return getControlPlane().tlsCertificate().orElseGet(() -> {
-            String certPath = tlsConfig.getCertPath().orElse(SELF_SIGNED_CERT_PATH);
+            String certPath = getEnvMap().getOrDefault("FLOCI_OCI_TLS_CERT_PATH", SELF_SIGNED_CERT_PATH);
             return copyFileFromContainer(certPath, in -> new String(in.readAllBytes(), StandardCharsets.UTF_8));
         });
     }

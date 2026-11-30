@@ -500,12 +500,14 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
      * {@link TlsConfig.Builder#certPath(String)} if any. Images before 2.6.0 serve it at {@code GET /_floci/ca.pem}
      * instead, which is used there.
      *
+     * <p>TLS counts as enabled when the container's environment sets {@code FLOCI_TLS_ENABLED=true}, which
+     * {@link #withTlsConfig(Consumer)} does; setting it via {@link #withEnv(String, String)} works too.
+     *
      * @return the PEM-encoded certificate
-     * @throws IllegalStateException if TLS is not enabled via {@link #withTlsConfig(Consumer)} or the certificate is
-     *                               not available
+     * @throws IllegalStateException if TLS is not enabled or the certificate is not available
      */
     public String getTlsCertificate() {
-        if (!tlsConfig.isEnabled()) {
+        if (!isTlsEnabled()) {
             throw new IllegalStateException("TLS is not enabled, see withTlsConfig(...)");
         }
         return getControlPlane().tlsCertificate()

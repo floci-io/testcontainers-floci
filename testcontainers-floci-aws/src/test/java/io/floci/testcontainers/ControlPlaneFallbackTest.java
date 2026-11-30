@@ -25,6 +25,25 @@ class ControlPlaneFallbackTest {
         assertControlPlane(TestImages.preContractImage(FlociContainer.DESCRIPTOR), ControlPlane.Mode.LEGACY);
     }
 
+    @Test
+    void shouldReadCertificateWhenTlsIsEnabledViaEnv() {
+        assertCertificateWithTlsFromEnv(TestImages.pinnedImage(FlociContainer.DESCRIPTOR), ControlPlane.Mode.CONTRACT);
+    }
+
+    @Test
+    void shouldReadLegacyCertificateWhenTlsIsEnabledViaEnvOnPreContractImage() {
+        assertCertificateWithTlsFromEnv(TestImages.preContractImage(FlociContainer.DESCRIPTOR), ControlPlane.Mode.LEGACY);
+    }
+
+    private static void assertCertificateWithTlsFromEnv(String image, ControlPlane.Mode expectedMode) {
+        try (FlociContainer container = new FlociContainer(image).withEnv("FLOCI_TLS_ENABLED", "true")) {
+            container.start();
+
+            assertThat(container.getTlsCertificate()).contains("-----BEGIN CERTIFICATE-----");
+            assertThat(container.getControlPlane().getMode()).isEqualTo(expectedMode);
+        }
+    }
+
     private static void assertControlPlane(String image, ControlPlane.Mode expectedMode) {
         try (FlociContainer container = new FlociContainer(image)
                 .withTlsConfig(c -> c.enabled(true))) {

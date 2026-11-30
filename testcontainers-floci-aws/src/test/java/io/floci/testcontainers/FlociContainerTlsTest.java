@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import javax.net.ssl.SSLContext;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FlociContainerTlsTest {
 
@@ -26,6 +27,37 @@ class FlociContainerTlsTest {
             container.withTlsConfig(c -> c.enabled(true));
 
             assertThat(container.getTlsConfig().isEnabled()).isTrue();
+        }
+    }
+
+    @Test
+    void shouldFailToReadCertificateWhenTlsIsDisabled() {
+        try (FlociContainer container = new FlociContainer()) {
+            assertThatThrownBy(container::getTlsCertificate)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("TLS is not enabled");
+        }
+    }
+
+    @Test
+    void shouldDecideTlsFromFinalEnvironment() {
+        try (FlociContainer container = new FlociContainer()) {
+            container.withTlsConfig(c -> c.enabled(true)).withEnv("FLOCI_TLS_ENABLED", "false");
+
+            assertThatThrownBy(container::getTlsCertificate)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("TLS is not enabled");
+        }
+    }
+
+    @Test
+    void shouldTreatTlsEnabledViaEnvAsEnabled() {
+        try (FlociContainer container = new FlociContainer()) {
+            container.withEnv("FLOCI_TLS_ENABLED", "true");
+
+            // Not started, so fetching fails, but not on the TLS check
+            assertThatThrownBy(container::getTlsCertificate)
+                    .satisfies(e -> assertThat(e).hasMessageNotContaining("TLS is not enabled"));
         }
     }
 

@@ -51,6 +51,28 @@ class FlociOciContainerTlsTest {
     }
 
     @Test
+    void shouldDecideTlsFromFinalEnvironment() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withTlsConfig(c -> c.enabled(true)).withEnv("FLOCI_OCI_TLS_ENABLED", "false");
+
+            assertThatThrownBy(container::getTlsCertificate)
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("TLS is not enabled");
+        }
+    }
+
+    @Test
+    void shouldTreatTlsEnabledViaEnvAsEnabled() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withEnv("FLOCI_OCI_TLS_ENABLED", "true");
+
+            // Not started, so fetching fails, but not on the TLS check
+            assertThatThrownBy(container::getTlsCertificate)
+                    .satisfies(e -> assertThat(e).hasMessageNotContaining("TLS is not enabled"));
+        }
+    }
+
+    @Test
     @Tag("integration")
     void shouldServeHttpsWithTrustedCertificate() throws Exception {
         try (FlociOciContainer container = new FlociOciContainer(IMAGE)
