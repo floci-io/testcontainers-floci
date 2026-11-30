@@ -248,6 +248,56 @@ class ControlPlaneTest {
     }
 
     @Test
+    void shouldWaitOnHealthWhenOlderAzImageHasNoInitPath() {
+        server.answer("GET /_floci/health", 200, "{\"status\":\"UP\"}");
+        ControlPlane controlPlane = controlPlane(AZ);
+
+        controlPlane.awaitReady(Readiness.initReady(), TIMEOUT);
+
+        assertThat(controlPlane.getMode()).isEqualTo(Mode.LEGACY);
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci/init", "GET /_floci/health");
+    }
+
+    @Test
+    void shouldWaitOnContractInitWhenAzImageServesIt() {
+        server.answer("GET /_floci/health", 200, "{\"status\":\"UP\",\"cloud\":\"az\"}");
+        server.answerInTurn("GET /_floci/init",
+                200, "{\"completed\":{\"ready\":false}}",
+                200, "{\"completed\":{\"ready\":true}}");
+        ControlPlane controlPlane = controlPlane(AZ);
+
+        controlPlane.awaitReady(Readiness.initReady(), TIMEOUT);
+
+        assertThat(controlPlane.getMode()).isEqualTo(Mode.UNDETECTED);
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci/init", "GET /_floci/init");
+    }
+
+    @Test
+    void shouldFailLazyCallWhenHealthNamesAnotherCloudAndHealthCannotTell() {
+        server.answer("GET /_floci/health", 200, "{\"status\":\"UP\",\"cloud\":\"gcp\"}");
+        server.answer("POST /_floci/state/reset", 200, "{}");
+        ControlPlane controlPlane = controlPlane(AZ);
+
+        assertThatThrownBy(controlPlane::reset)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("port 4577 answered as floci-gcp, expected floci-az (az)");
+        assertThat(server.requests()).containsExactly("GET /_floci/health");
+    }
+
+    @Test
+    void shouldCheckCloudOnceBeforeLazyCallsWhenHealthCannotTell() {
+        server.answer("GET /_floci/health", 200, "{\"status\":\"UP\",\"cloud\":\"aws\"}");
+        server.answer("POST /_floci/state/reset", 200, "{}");
+        ControlPlane controlPlane = controlPlane(AWS);
+
+        controlPlane.reset();
+        controlPlane.reset();
+
+        assertThat(server.requests()).containsExactly(
+                "GET /_floci/health", "POST /_floci/state/reset", "POST /_floci/state/reset");
+    }
+
+    @Test
     void shouldUseContractResetWhenHealthCannotTell() {
         server.answer("GET /_floci/health", 200, "{\"status\":\"UP\",\"cloud\":\"az\"}");
         server.answer("POST /_floci/state/reset", 200, "{\"status\":\"OK\"}");

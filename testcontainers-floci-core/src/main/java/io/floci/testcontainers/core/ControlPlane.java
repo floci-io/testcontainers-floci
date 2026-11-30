@@ -40,11 +40,15 @@ import java.util.regex.Pattern;
  *     (az reset {@code /_admin/reset}, aws TLS certificate {@code /_floci/ca.pem}) decides for itself on its first
  *     call: a {@code 404} from the contract path is retried on the legacy path, which is kept only if it answers
  *     something other than {@code 404}.</li>
+ *     <li>Waiting on such a cloud's init path: once health has answered, a {@code 404} from the contract init path
+ *     means the image has none there (older az images), so readiness moves to the legacy init path, or to health
+ *     if there is none.</li>
  * </ul>
  *
  * <p>Every decision is kept until {@link #forget()}, which the container calls on every start. If a caller replaces
- * the wait strategy, the first control call does the detection itself. When the health
- * answer names a {@code cloud} other than the expected one, every call fails with a message naming both emulators.
+ * the wait strategy, the first control call does the detection itself, and reads health first even where health cannot
+ * tell the image generations apart. When the health answer names a {@code cloud} other than the expected one, every
+ * call fails with a message naming both emulators.
  */
 public final class ControlPlane {
 
@@ -168,6 +172,9 @@ public final class ControlPlane {
 
     private volatile Mode mode = Mode.UNDETECTED;
 
+    // whether a health answer has been checked for naming another cloud since the last forget()
+    private volatile boolean cloudChecked;
+
     // per endpoint, for a cloud whose health cannot tell a pre-contract image: whether its legacy path is used
     private final Map<Endpoint, Boolean> legacyPathChoices = new ConcurrentHashMap<>();
 
@@ -206,6 +213,7 @@ public final class ControlPlane {
      */
     public void forget() {
         mode = Mode.UNDETECTED;
+        cloudChecked = false;
         legacyPathChoices.clear();
     }
 
@@ -255,6 +263,9 @@ public final class ControlPlane {
                     }
                     if (target.readiness.isReady(response)) {
                         return;
+                    }
+                    if (response.isNotFound() && switchReadinessToLegacy(target, response)) {
+                        continue;
                     }
                 }
             } catch (IOException e) {
@@ -326,6 +337,13 @@ public final class ControlPlane {
             }
             return Optional.of(send(endpoint, contractPath, timeout));
         }
+        if (!cloudChecked) {
+            // Health cannot tell this cloud's images apart, but a port answering as another cloud must still fail
+            Response health = get(descriptor.getHealthPath(), PROBE_TIMEOUT);
+            if (!health.isNotFound()) {
+                checkCloud(health);
+            }
+        }
         if (legacyPath.isEmpty() || legacyPath.get().equals(contractPath)) {
             return Optional.of(send(endpoint, contractPath, timeout));
         }
@@ -388,7 +406,9 @@ public final class ControlPlane {
     }
 
     private ReadinessTarget readinessTarget(Readiness readiness) {
-        ControlPlanePaths paths = mode == Mode.LEGACY
+        boolean legacy = mode == Mode.LEGACY
+                || Boolean.TRUE.equals(legacyPathChoices.get(readiness.getEndpoint()));
+        ControlPlanePaths paths = legacy
                 ? descriptor.getLegacyControlPlanePaths()
                 : descriptor.getControlPlanePaths();
         Optional<String> path = paths.path(readiness.getEndpoint());
@@ -397,6 +417,28 @@ public final class ControlPlane {
         }
         // e.g. an older Floci Azure image has no init endpoint: wait for health instead
         return new ReadinessTarget(Endpoint.HEALTH, paths.getHealthPath(), Readiness.health());
+    }
+
+    /**
+     * For a cloud whose health cannot tell a pre-contract image: once health has answered, a {@code 404} from the
+     * contract path of a non-health readiness endpoint (e.g. {@code /_floci/init} on an older Floci Azure image)
+     * means the image does not serve it there. Readiness then moves to the legacy path, or to health if the image
+     * has none.
+     *
+     * @return whether readiness moved, so the next poll should go out at once
+     */
+    private boolean switchReadinessToLegacy(ReadinessTarget target, Response notFound) {
+        Endpoint endpoint = target.endpoint;
+        if (isHealthDecisive() || endpoint == Endpoint.HEALTH || legacyPathChoices.containsKey(endpoint)) {
+            return false;
+        }
+        Optional<String> legacyPath = descriptor.getLegacyControlPlanePaths().path(endpoint);
+        if (legacyPath.isPresent() && legacyPath.get().equals(target.path)) {
+            return false;
+        }
+        legacyPathChoices.put(endpoint, true);
+        switchToLegacy(notFound);
+        return true;
     }
 
     /**
@@ -421,6 +463,7 @@ public final class ControlPlane {
     private void checkCloud(Response health) {
         String expected = descriptor.getName();
         if (!CLOUDS.contains(expected)) {
+            cloudChecked = true;
             return;
         }
         Matcher matcher = CLOUD_FIELD.matcher(health.body());
@@ -428,6 +471,7 @@ public final class ControlPlane {
             throw new IllegalStateException(String.format("port %d answered as %s, expected %s (%s)",
                     descriptor.getPort(), emulatorName(matcher.group(1)), emulatorName(expected), expected));
         }
+        cloudChecked = true;
     }
 
     private Response send(Endpoint endpoint, String path, Duration timeout) throws IOException {
