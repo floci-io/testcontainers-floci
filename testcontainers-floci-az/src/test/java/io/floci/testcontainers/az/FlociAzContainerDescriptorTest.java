@@ -1,5 +1,6 @@
 package io.floci.testcontainers.az;
 
+import io.floci.testcontainers.core.ControlPlanePaths;
 import io.floci.testcontainers.core.config.services.AbstractServiceConfig;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +18,11 @@ class FlociAzContainerDescriptorTest {
         assertThat(FlociAzContainer.DESCRIPTOR.getImage()).isEqualTo("floci/floci-az");
         assertThat(FlociAzContainer.DESCRIPTOR.getPort()).isEqualTo(4577);
         assertThat(FlociAzContainer.DESCRIPTOR.getEnvPrefix()).isEqualTo("FLOCI_AZ_");
-        assertThat(FlociAzContainer.DESCRIPTOR.getHealthPath()).isEqualTo("/_floci/health");
-        assertThat(FlociAzContainer.DESCRIPTOR.getResetPath()).isEqualTo("/_admin/reset");
+        assertThat(FlociAzContainer.DESCRIPTOR.getControlPlanePaths()).isEqualTo(ControlPlanePaths.CONTRACT);
+        assertThat(FlociAzContainer.DESCRIPTOR.getLegacyControlPlanePaths().getHealthPath()).isEqualTo("/_floci/health");
+        assertThat(FlociAzContainer.DESCRIPTOR.getLegacyControlPlanePaths().getInitPath()).isEmpty();
+        assertThat(FlociAzContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_admin/reset");
+        assertThat(FlociAzContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).contains("/_floci/tls-cert");
         assertThat(FlociAzContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_FLOCI_AZ__LEVEL");
         assertThat(FlociAzContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_AZ_SERVICES_DOCKER_NETWORK");
         assertThat(FlociAzContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE");

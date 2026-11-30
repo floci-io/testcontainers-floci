@@ -3,7 +3,6 @@ package io.floci.testcontainers.core;
 import org.junit.jupiter.api.Test;
 import org.slf4j.event.Level;
 import org.testcontainers.containers.TransferableCopyInspector;
-import org.testcontainers.containers.wait.strategy.HttpWaitStrategy;
 import org.testcontainers.utility.DockerImageName;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,10 +59,12 @@ class AbstractFlociContainerTest {
     }
 
     @Test
-    void shouldWaitForHealthPath() {
+    void shouldWaitForControlPlaneHealth() {
         try (TestFlociContainer container = new TestFlociContainer()) {
-            assertThat(container.waitStrategy()).isInstanceOf(HttpWaitStrategy.class);
-            assertThat(container.waitStrategy()).extracting("path").isEqualTo(TestFlociContainer.HEALTH_PATH);
+            assertThat(container.waitStrategy()).isInstanceOf(ControlPlaneWaitStrategy.class);
+            assertThat(((ControlPlaneWaitStrategy) container.waitStrategy()).getReadiness().getEndpoint())
+                    .isEqualTo(ControlPlanePaths.Endpoint.HEALTH);
+            assertThat(container.getControlPlane().getMode()).isEqualTo(ControlPlane.Mode.UNDETECTED);
         }
     }
 

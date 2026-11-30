@@ -57,14 +57,23 @@ class ArmServiceTest extends AbstractServiceTest {
 
     @Test
     void shouldRefuseUnknownSubscriptionWithStrictParity() {
+        // Strict parity also validates ARM bearer tokens (floci-az 0.18.0+), as Azure does, so the request
+        // carries a real token from the emulator's Entra endpoint instead of a placeholder.
         try (FlociAzContainer armFloci = new FlociAzContainer(IMAGE)
                 .disableAllServices()
                 .withArmConfig(c -> c.enabled(true))
+                .withEntraConfig(c -> c.enabled(true))
                 .withParityConfig(c -> c.level(ParityConfig.Level.STRICT))) {
             armFloci.start();
 
+            RestResponse token = restForm(armFloci, "/organizations/oauth2/v2.0/token",
+                    "grant_type=client_credentials&client_id=my-app&client_secret=secret"
+                            + "&scope=https%3A%2F%2Fmanagement.azure.com%2F.default");
+            assertThat(token.status()).as(token.toString()).isEqualTo(200);
+
             RestResponse response = rest(armFloci, "GET",
-                    "/subscriptions/55555555-0000-0000-0000-000000000000?api-version=2022-12-01", null);
+                    "/subscriptions/55555555-0000-0000-0000-000000000000?api-version=2022-12-01", null,
+                    token.json().path("access_token").asText());
 
             assertThat(response.status()).as(response.toString()).isEqualTo(404);
             assertThat(response.json().path("error").path("code").asText()).isEqualTo("SubscriptionNotFound");

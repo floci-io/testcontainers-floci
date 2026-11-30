@@ -1,5 +1,6 @@
 package io.floci.testcontainers.gcp;
 
+import io.floci.testcontainers.core.ControlPlanePaths;
 import io.floci.testcontainers.core.config.services.AbstractServiceConfig;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +18,11 @@ class FlociGcpContainerDescriptorTest {
         assertThat(FlociGcpContainer.DESCRIPTOR.getImage()).isEqualTo("floci/floci-gcp");
         assertThat(FlociGcpContainer.DESCRIPTOR.getPort()).isEqualTo(4588);
         assertThat(FlociGcpContainer.DESCRIPTOR.getEnvPrefix()).isEqualTo("FLOCI_GCP_");
-        assertThat(FlociGcpContainer.DESCRIPTOR.getHealthPath()).isEqualTo("/_floci-gcp/health");
-        assertThat(FlociGcpContainer.DESCRIPTOR.getResetPath()).isEqualTo("/_floci-gcp/state/reset");
+        assertThat(FlociGcpContainer.DESCRIPTOR.getControlPlanePaths()).isEqualTo(ControlPlanePaths.CONTRACT);
+        assertThat(FlociGcpContainer.DESCRIPTOR.getLegacyControlPlanePaths().getHealthPath()).isEqualTo("/_floci-gcp/health");
+        assertThat(FlociGcpContainer.DESCRIPTOR.getLegacyControlPlanePaths().getInitPath()).contains("/_floci-gcp/init");
+        assertThat(FlociGcpContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_floci-gcp/state/reset");
+        assertThat(FlociGcpContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).contains("/_floci-gcp/tls-cert");
         assertThat(FlociGcpContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_FLOCI_GCP__LEVEL");
         assertThat(FlociGcpContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_GCP_SERVICES_DOCKER_NETWORK");
         assertThat(FlociGcpContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE");

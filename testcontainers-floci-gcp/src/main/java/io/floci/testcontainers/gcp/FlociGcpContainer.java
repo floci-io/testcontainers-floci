@@ -2,17 +2,12 @@ package io.floci.testcontainers.gcp;
 
 import io.floci.testcontainers.core.AbstractFlociContainer;
 import io.floci.testcontainers.core.CloudDescriptor;
+import io.floci.testcontainers.core.ControlPlanePaths;
 import io.floci.testcontainers.gcp.config.LocationsConfig;
 import io.floci.testcontainers.gcp.config.TlsConfig;
 import io.floci.testcontainers.gcp.config.services.*;
 import org.testcontainers.utility.DockerImageName;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -57,14 +52,21 @@ public class FlociGcpContainer extends AbstractFlociContainer<FlociGcpContainer>
     /**
      * Description of the Floci GCP emulator. Every container starts with {@code FLOCI_GCP_TLS_HTTPS_PORT=0}, so no
      * extra HTTPS listener is bound on 443.
+     *
+     * <p>Its control plane is the {@code /_floci} contract. Images before 0.14.0 serve it under {@code /_floci-gcp}
+     * instead; the container detects them by the {@code 404} on {@code /_floci/health} and uses those paths.
      */
     public static final CloudDescriptor DESCRIPTOR = CloudDescriptor.builder()
             .name("gcp")
             .image(DEFAULT_IMAGE_NAME.getUnversionedPart())
             .port(PORT)
             .envPrefix("FLOCI_GCP_")
-            .healthPath("/_floci-gcp/health")
-            .resetPath("/_floci-gcp/state/reset")
+            .legacyControlPlanePaths(ControlPlanePaths.builder()
+                    .health("/_floci-gcp/health")
+                    .init("/_floci-gcp/init")
+                    .reset("/_floci-gcp/state/reset")
+                    .tlsCert("/_floci-gcp/tls-cert")
+                    .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_GCP__LEVEL")
             .networkEnvVar("FLOCI_GCP_SERVICES_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE")
@@ -73,7 +75,6 @@ public class FlociGcpContainer extends AbstractFlociContainer<FlociGcpContainer>
             .build();
 
     private static final String PROJECT_ID_ENV_VAR = "FLOCI_GCP_DEFAULT_PROJECT_ID";
-    private static final String TLS_CERT_PATH = "/_floci-gcp/tls-cert";
 
     private static final String DEFAULT_PROJECT_ID = "floci-local";
 
@@ -226,21 +227,8 @@ public class FlociGcpContainer extends AbstractFlociContainer<FlociGcpContainer>
      * @throws IllegalStateException if TLS is not enabled or the certificate is not available
      */
     public String getTlsCertificate() {
-        try {
-            HttpResponse<String> response = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create(getEndpoint() + TLS_CERT_PATH)).build(),
-                    HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
-                throw new IllegalStateException("TLS certificate not available (HTTP " + response.statusCode()
-                        + "): " + response.body());
-            }
-            return response.body();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to fetch the TLS certificate of Floci GCP", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while fetching the TLS certificate of Floci GCP", e);
-        }
+        return getControlPlane().tlsCertificate()
+                .orElseThrow(() -> new IllegalStateException("This image serves no TLS certificate"));
     }
 
     /**

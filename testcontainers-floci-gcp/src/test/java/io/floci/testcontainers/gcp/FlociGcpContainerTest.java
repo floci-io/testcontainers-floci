@@ -122,10 +122,10 @@ class FlociGcpContainerTest {
             container.start();
 
             HttpResponse<String> health = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci-gcp/health")).build(),
+                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci/health")).build(),
                     HttpResponse.BodyHandlers.ofString());
             HttpResponse<String> info = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci-gcp/info")).build(),
+                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci/info")).build(),
                     HttpResponse.BodyHandlers.ofString());
 
             assertThat(health.statusCode()).isEqualTo(200);

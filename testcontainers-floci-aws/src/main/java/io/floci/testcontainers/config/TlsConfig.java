@@ -88,7 +88,8 @@ public class TlsConfig {
     /**
      * Returns whether a server certificate should be auto-generated when no
      * {@code certPath}/{@code keyPath} is provided. The leaf certificate is issued by Floci's local
-     * root CA; clients trust that CA (served at {@code GET /_floci/ca.pem}), not the leaf.
+     * root CA; clients trust that CA (served at {@code GET /_floci/tls-cert}, see
+     * {@code FlociContainer#getTlsCertificate()}), not the leaf.
      *
      * @return {@code true} if server certificate generation is enabled
      */
@@ -202,7 +203,8 @@ public class TlsConfig {
          * Sets whether a server certificate should be auto-generated when no
          * {@code certPath}/{@code keyPath} is provided. The leaf certificate is issued by Floci's
          * local root CA; both live under {@code {storage.persistent-path}/tls/} and survive
-         * restarts. Clients trust the CA (served at {@code GET /_floci/ca.pem}), not the leaf.
+         * restarts. Clients trust the CA (served at {@code GET /_floci/tls-cert}, see
+         * {@code FlociContainer#getTlsCertificate()}), not the leaf.
          *
          * @param selfSigned {@code true} to auto-generate a server certificate issued by Floci's local root CA
          *                   (default {@value DEFAULT_SELF_SIGNED})

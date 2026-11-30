@@ -4,9 +4,16 @@ import io.floci.testcontainers.core.CloudDescriptor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.entry;
 
 class TestImagesTest {
 
@@ -34,6 +41,43 @@ class TestImagesTest {
                     .doesNotEndWith(":latest")
                     .doesNotEndWith(":nightly");
         }
+    }
+
+    @Test
+    void shouldReturnOlderPreContractImageOfEveryCloud() {
+        for (String image : new String[]{"floci/floci", "floci/floci-az", "floci/floci-gcp", "floci/floci-oci"}) {
+            String contract = TestImages.pinnedImage(descriptor(image));
+            String preContract = TestImages.preContractImage(descriptor(image));
+
+            assertThat(preContract).startsWith(image + ":").isNotEqualTo(contract);
+        }
+    }
+
+    @Test
+    void shouldNotOverridePreContractTag() {
+        System.setProperty(TestImages.TAG_OVERRIDE_PROPERTY, "nightly");
+
+        assertThat(TestImages.preContractImage(descriptor("floci/floci-az"))).doesNotEndWith(":nightly");
+    }
+
+    @Test
+    void shouldParseSetsAndPutUnheadedLinesIntoContractSet(@TempDir Path directory) throws IOException {
+        Path file = directory.resolve("docker-images.txt");
+        Files.writeString(file, "# comment\nfloci/floci:1.0.0\n\n[pre-contract]\nfloci/floci:0.9.0\n");
+
+        assertThat(TestImages.parse(file)).containsExactly(
+                entry(TestImages.CONTRACT_SET, Map.of("floci/floci", "floci/floci:1.0.0")),
+                entry(TestImages.PRE_CONTRACT_SET, Map.of("floci/floci", "floci/floci:0.9.0")));
+    }
+
+    @Test
+    void shouldRejectDuplicateImageInOneSet(@TempDir Path directory) throws IOException {
+        Path file = directory.resolve("docker-images.txt");
+        Files.writeString(file, "[contract]\nfloci/floci:1.0.0\nfloci/floci:1.1.0\n");
+
+        assertThatThrownBy(() -> TestImages.parse(file))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("twice");
     }
 
     @Test

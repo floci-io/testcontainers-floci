@@ -35,7 +35,8 @@ jobs:
           path: '**/target/surefire-reports/TEST-*.xml'
           if-no-files-found: ignore
 
-  # Integration tests, one job per cloud, against the image pinned in .github/docker-images.txt
+  # Integration tests, one job per cloud, against the images pinned in .github/docker-images.txt: the whole suite on the
+  # [contract] image, and each module's ControlPlaneFallbackTest also on the [pre-contract] image
   integration:
     needs: unit
     runs-on: ubuntu-latest
@@ -53,7 +54,7 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Pre-pull the pinned emulator image
+      - name: Pre-pull the pinned emulator images (contract and pre-contract)
         env:
           CLOUD: ${{ matrix.cloud }}
         run: |

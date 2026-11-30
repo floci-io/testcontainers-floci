@@ -7,14 +7,9 @@ import io.floci.testcontainers.az.config.TlsConfig;
 import io.floci.testcontainers.az.config.services.*;
 import io.floci.testcontainers.core.AbstractFlociContainer;
 import io.floci.testcontainers.core.CloudDescriptor;
+import io.floci.testcontainers.core.ControlPlanePaths;
 import org.testcontainers.utility.DockerImageName;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.util.function.Consumer;
 
 /**
@@ -55,14 +50,21 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
      * {@code FLOCI_AZ_DOCKER_ENDPOINT_MODE=published}, so the host and port Floci Azure reports for its sidecars
      * (databases, Redis, Event Hubs, …) are reachable from the test process, and with
      * {@code FLOCI_AZ_TLS_HTTPS_PORT=0}, so no extra HTTPS listener is bound on 443.
+     *
+     * <p>Its control plane is the {@code /_floci} contract, reset included. Images before 0.18.0 serve the same
+     * health and TLS certificate paths but reset via {@code POST /_admin/reset} (answering {@code 204}) and have no
+     * init endpoint; the first reset that finds no contract path switches the container to those.
      */
     public static final CloudDescriptor DESCRIPTOR = CloudDescriptor.builder()
             .name("az")
             .image(DEFAULT_IMAGE_NAME.getUnversionedPart())
             .port(PORT)
             .envPrefix("FLOCI_AZ_")
-            .healthPath("/_floci/health")
-            .resetPath("/_admin/reset")
+            .legacyControlPlanePaths(ControlPlanePaths.builder()
+                    .health("/_floci/health")
+                    .reset("/_admin/reset")
+                    .tlsCert("/_floci/tls-cert")
+                    .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_AZ__LEVEL")
             .networkEnvVar("FLOCI_AZ_SERVICES_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE")
@@ -70,8 +72,6 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
             .defaultEnv("FLOCI_AZ_DOCKER_ENDPOINT_MODE", "published")
             .defaultEnv("FLOCI_AZ_TLS_HTTPS_PORT", "0")
             .build();
-
-    private static final String TLS_CERT_PATH = "/_floci/tls-cert";
 
     private static final String DEFAULT_ACCOUNT_NAME = "devstoreaccount1";
     private static final String DEFAULT_ACCOUNT_KEY =
@@ -192,21 +192,8 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
      * @throws IllegalStateException if TLS is not enabled or the certificate is not available
      */
     public String getTlsCertificate() {
-        try {
-            HttpResponse<String> response = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create(getEndpoint() + TLS_CERT_PATH)).build(),
-                    HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
-                throw new IllegalStateException("TLS certificate not available (HTTP " + response.statusCode()
-                        + "): " + response.body());
-            }
-            return response.body();
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to fetch the TLS certificate of Floci Azure", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while fetching the TLS certificate of Floci Azure", e);
-        }
+        return getControlPlane().tlsCertificate()
+                .orElseThrow(() -> new IllegalStateException("This image serves no TLS certificate"));
     }
 
     /**

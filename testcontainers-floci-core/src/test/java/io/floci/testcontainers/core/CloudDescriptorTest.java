@@ -26,6 +26,40 @@ class CloudDescriptorTest {
     }
 
     @Test
+    void shouldDefaultToContractControlPlaneWithoutLegacyPaths() {
+        CloudDescriptor descriptor = CloudDescriptor.builder()
+                .name("x")
+                .image("floci/floci-x")
+                .port(1)
+                .envPrefix("FLOCI_X_")
+                .logLevelEnvVar("LOG")
+                .networkEnvVar("NET")
+                .resourceNamespaceEnvVar("NS")
+                .tlsHttpsPortEnvVar("HTTPS")
+                .build();
+
+        assertThat(descriptor.getControlPlanePaths()).isEqualTo(ControlPlanePaths.CONTRACT);
+        assertThat(descriptor.getHealthPath()).isEqualTo("/_floci/health");
+        assertThat(descriptor.getInitPath()).isEqualTo("/_floci/init");
+        assertThat(descriptor.getResetPath()).isEqualTo("/_floci/state/reset");
+        assertThat(descriptor.getTlsCertPath()).isEqualTo("/_floci/tls-cert");
+        assertThat(descriptor.getLegacyControlPlanePaths()).isEqualTo(ControlPlanePaths.CONTRACT);
+    }
+
+    @Test
+    void shouldKeepLegacyControlPlanePaths() {
+        ControlPlanePaths legacy = ControlPlanePaths.builder().health("/_floci-x/health").reset("/_floci-x/reset").build();
+
+        CloudDescriptor descriptor = minimalBuilder().legacyControlPlanePaths(legacy).build();
+
+        assertThat(descriptor.getLegacyControlPlanePaths()).isEqualTo(legacy);
+        assertThat(legacy.path(ControlPlanePaths.Endpoint.HEALTH)).contains("/_floci-x/health");
+        assertThat(legacy.path(ControlPlanePaths.Endpoint.RESET)).contains("/_floci-x/reset");
+        assertThat(legacy.path(ControlPlanePaths.Endpoint.INIT)).isEmpty();
+        assertThat(legacy.path(ControlPlanePaths.Endpoint.TLS_CERT)).isEmpty();
+    }
+
+    @Test
     void shouldDefaultToEmptyDefaultEnv() {
         CloudDescriptor descriptor = minimalBuilder().build();
 

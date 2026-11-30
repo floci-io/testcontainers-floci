@@ -52,7 +52,7 @@ class FlociGcpContainerTlsTest {
                     .sslContext(sslContextTrusting(container.getTlsCertificate()))
                     .build();
             HttpResponse<String> response = httpsClient.send(
-                    HttpRequest.newBuilder(URI.create(container.getHttpsEndpoint() + "/_floci-gcp/health")).build(),
+                    HttpRequest.newBuilder(URI.create(container.getHttpsEndpoint() + "/_floci/health")).build(),
                     HttpResponse.BodyHandlers.ofString());
 
             assertThat(container.getHttpsEndpoint()).startsWith("https://");

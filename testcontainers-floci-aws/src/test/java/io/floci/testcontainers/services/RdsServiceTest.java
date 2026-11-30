@@ -1,6 +1,7 @@
 package io.floci.testcontainers.services;
 
 import org.junit.jupiter.api.*;
+import software.amazon.awssdk.retries.api.BackoffStrategy;
 import software.amazon.awssdk.services.rds.RdsClient;
 import software.amazon.awssdk.services.rds.model.DBInstance;
 
@@ -58,8 +59,11 @@ class RdsServiceTest extends AbstractServiceTest {
                 .masterUsername(MASTER_USER)
                 .masterUserPassword(MASTER_PASSWORD));
 
+        // floci/floci 2.6.0+ answers "creating" until the database is up, as RDS does, so poll every two seconds
+        // instead of the waiter's default 30 seconds.
         rds.waiter().waitUntilDBInstanceAvailable(b -> b.dbInstanceIdentifier(dbId),
-                c -> c.waitTimeout(Duration.ofSeconds(30)));
+                c -> c.waitTimeout(Duration.ofMinutes(3))
+                        .backoffStrategyV2(BackoffStrategy.fixedDelay(Duration.ofSeconds(2))));
 
         DBInstance instance = rds.describeDBInstances(b -> b.dbInstanceIdentifier(dbId)).dbInstances().get(0);
         assertThat(instance.endpoint()).isNotNull();

@@ -61,7 +61,7 @@ class FlociOciContainerTlsTest {
                     .sslContext(sslContextTrusting(container.getTlsCertificate()))
                     .build();
             HttpResponse<String> response = httpsClient.send(
-                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci-oci/health")).build(),
+                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci/health")).build(),
                     HttpResponse.BodyHandlers.ofString());
 
             assertThat(container.getEndpoint()).startsWith("https://");

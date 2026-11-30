@@ -1,5 +1,6 @@
 package io.floci.testcontainers.core;
 
+import com.github.dockerjava.api.command.InspectContainerResponse;
 import com.github.dockerjava.api.command.InspectVolumeResponse;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Bind;
@@ -10,18 +11,25 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.ContainerLaunchException;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
-import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.ResourceReaper;
 import org.testcontainers.utility.TestcontainersConfiguration;
 
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509ExtendedTrustManager;
 import java.io.IOException;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.security.GeneralSecurityException;
+import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,7 +51,8 @@ import java.util.function.Consumer;
  *     <li>the log level, a dedicated Docker network and a graceful shutdown,</li>
  *     <li>a resource namespace per start, which the emulator puts on every container and volume it creates
  *     (label {@code floci_namespace}), so they are removed on {@link #stop()} and by Ryuk when the JVM dies,</li>
- *     <li>waiting for the emulator's health endpoint and resetting its state via {@link #reset()}.</li>
+ *     <li>its {@link ControlPlane}: waiting until the emulator is ready and resetting its state via {@link #reset()},
+ *     on the {@code /_floci} contract or, for an image that predates it, on the cloud's legacy paths.</li>
  * </ul>
  *
  * <p>Subclasses pass the {@link CloudDescriptor} of their emulator to the constructor, register one
@@ -61,11 +70,11 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     private static final int STOP_TIMEOUT_SECONDS = 30;
     private static final Level DEFAULT_LOG_LEVEL = Level.WARN;
     private static final Duration DEFAULT_STARTUP_TIMEOUT = Duration.ofSeconds(60);
-    private static final Duration RESET_TIMEOUT = Duration.ofSeconds(60);
     private static final String NAMESPACE_LABEL = "floci_namespace";
     private static final String NAMESPACE_PREFIX = "tc-";
 
     private final CloudDescriptor descriptor;
+    private final ControlPlane controlPlane;
     private final List<ServiceConfigRef<?>> serviceConfigs = new ArrayList<>();
 
     // explicit override from withDockerSocket(), which takes full precedence over auto-detection
@@ -76,8 +85,8 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
 
     /**
      * Creates a new Floci container. Applies the descriptor's {@linkplain CloudDescriptor#getDefaultEnv() default
-     * environment} first, sets the log level to {@link Level#WARN} and waits for HTTP {@code 200} on the
-     * descriptor's {@linkplain CloudDescriptor#getHealthPath() health path}.
+     * environment} first, sets the log level to {@link Level#WARN} and waits for HTTP {@code 200} on the health
+     * path of the emulator's control plane (see {@link #controlPlaneWaitStrategy(ControlPlane.Readiness)}).
      *
      * @param dockerImageName the Docker image to start, which must be compatible with
      *                        {@link CloudDescriptor#getImage()}
@@ -88,13 +97,28 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
         dockerImageName.assertCompatibleWith(DockerImageName.parse(descriptor.getImage()));
 
         this.descriptor = descriptor;
+        // Plain HTTP keeps working on the emulator port while TLS is enabled, and needs no trusted certificate
+        this.controlPlane = new ControlPlane(descriptor,
+                () -> String.format("http://%s:%d", getHost(), getMappedPort(descriptor.getPort())));
 
         descriptor.getDefaultEnv().forEach(this::withEnv);
         withLogLevel(DEFAULT_LOG_LEVEL);
-        waitingFor(Wait.forHttp(descriptor.getHealthPath())
-                .forPort(descriptor.getPort())
-                .forStatusCode(200)
+        waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.health())
                 .withStartupTimeout(DEFAULT_STARTUP_TIMEOUT));
+    }
+
+    /**
+     * Creates a wait strategy for this container's control plane. It polls the contract health path
+     * ({@code /_floci/health}); a {@code 404} there marks an image that predates the contract, and the container then
+     * uses its cloud's {@linkplain CloudDescriptor#getLegacyControlPlanePaths() legacy paths} until it stops. It then
+     * waits for {@code readiness}, e.g. {@link ControlPlane.Readiness#initReady()} to also wait for the startup
+     * hooks.
+     *
+     * @param readiness what the container waits for
+     * @return the wait strategy, with the Testcontainers default startup timeout
+     */
+    protected final ControlPlaneWaitStrategy controlPlaneWaitStrategy(ControlPlane.Readiness readiness) {
+        return new ControlPlaneWaitStrategy(controlPlane, readiness);
     }
 
     /**
@@ -184,8 +208,78 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
      */
     @Override
     protected void doStart() {
+        controlPlane.forget();
         prepareResourceNamespace();
         super.doStart();
+    }
+
+    /**
+     * With TLS enabled, also waits until the emulator port completes a TLS handshake. floci-az and floci-gcp answer
+     * plain-HTTP health before their HTTPS backend is up (floci-oci already waits for both), so
+     * an HTTPS call made right after start could otherwise be cut off mid-handshake.
+     */
+    @Override
+    protected void containerIsStarted(InspectContainerResponse containerInfo) {
+        super.containerIsStarted(containerInfo);
+        if (isTlsEnabledInEnv()) {
+            awaitHttpsHandshake(DEFAULT_STARTUP_TIMEOUT);
+        }
+    }
+
+    private boolean isTlsEnabledInEnv() {
+        return "true".equalsIgnoreCase(getEnvMap().get(descriptor.getEnvPrefix() + "TLS_ENABLED"));
+    }
+
+    private void awaitHttpsHandshake(Duration timeout) {
+        URI uri = URI.create(String.format("https://%s:%d/health", getHost(), getMappedPort(descriptor.getPort())));
+        HttpClient client = HttpClient.newBuilder()
+                .sslContext(handshakeProbeContext())
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+        HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(5)).GET().build();
+        long deadline = System.nanoTime() + timeout.toNanos();
+        IOException last = null;
+        while (System.nanoTime() < deadline) {
+            try {
+                client.send(request, HttpResponse.BodyHandlers.discarding());
+                return;
+            } catch (IOException e) {
+                last = e;
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ContainerLaunchException("Interrupted while waiting for HTTPS on " + uri, e);
+            }
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new ContainerLaunchException("Interrupted while waiting for HTTPS on " + uri, e);
+            }
+        }
+        throw new ContainerLaunchException("HTTPS on " + uri + " did not complete a TLS handshake within " + timeout, last);
+    }
+
+    /**
+     * An SSL context that accepts any certificate, used only to probe that the HTTPS listener is up. An extended trust
+     * manager is used so the JDK adds no hostname check of its own to the probe.
+     */
+    private static SSLContext handshakeProbeContext() {
+        TrustManager acceptAll = new X509ExtendedTrustManager() {
+            @Override public void checkClientTrusted(X509Certificate[] chain, String authType) { }
+            @Override public void checkServerTrusted(X509Certificate[] chain, String authType) { }
+            @Override public void checkClientTrusted(X509Certificate[] chain, String authType, Socket socket) { }
+            @Override public void checkServerTrusted(X509Certificate[] chain, String authType, Socket socket) { }
+            @Override public void checkClientTrusted(X509Certificate[] chain, String authType, SSLEngine engine) { }
+            @Override public void checkServerTrusted(X509Certificate[] chain, String authType, SSLEngine engine) { }
+            @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+        };
+        try {
+            SSLContext context = SSLContext.getInstance("TLS");
+            context.init(null, new TrustManager[] {acceptAll}, null);
+            return context;
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Cannot create the TLS probe context", e);
+        }
     }
 
     private void prepareResourceNamespace() {
@@ -309,6 +403,16 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     }
 
     /**
+     * Returns the control plane of the running emulator: which paths it answers on (the {@code /_floci} contract or
+     * its cloud's legacy paths), state reset and the TLS certificate.
+     *
+     * @return the control plane
+     */
+    public ControlPlane getControlPlane() {
+        return controlPlane;
+    }
+
+    /**
      * Returns the port the emulator serves its API on inside the container.
      *
      * @return the container port of the emulator
@@ -342,8 +446,9 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     }
 
     /**
-     * Resets the state of the running emulator by sending {@code POST} to the descriptor's
-     * {@linkplain CloudDescriptor#getResetPath() reset path}: every resource created so far is removed.
+     * Resets the state of the running emulator by sending {@code POST} to its control plane's reset path
+     * ({@code /_floci/state/reset}, or the cloud's legacy path on an image that predates the contract): every
+     * resource created so far is removed.
      *
      * @throws IllegalStateException if the container is not running or the emulator does not answer with a
      *                               {@code 2xx} status
@@ -352,27 +457,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
         if (!isRunning()) {
             throw new IllegalStateException("Cannot reset Floci: the container is not running");
         }
-
-        // Plain HTTP keeps working on the emulator port while TLS is enabled, and needs no trusted certificate
-        URI uri = URI.create(String.format("http://%s:%d%s",
-                getHost(), getMappedPort(descriptor.getPort()), descriptor.getResetPath()));
-        HttpRequest request = HttpRequest.newBuilder(uri)
-                .POST(HttpRequest.BodyPublishers.noBody())
-                .timeout(RESET_TIMEOUT)
-                .build();
-        HttpResponse<String> response;
-        try {
-            response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
-        } catch (IOException e) {
-            throw new IllegalStateException("Failed to reset Floci via " + uri, e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while resetting Floci via " + uri, e);
-        }
-        if (response.statusCode() / 100 != 2) {
-            throw new IllegalStateException("Failed to reset Floci via " + uri + " (HTTP " + response.statusCode()
-                    + "): " + response.body());
-        }
+        controlPlane.reset();
     }
 
     /**

@@ -7,9 +7,10 @@ Testcontainers module for [Floci](https://github.com/floci-io/floci) — a local
 ## Structure
 
 - `testcontainers-floci-core/` — Shared, provider-independent base: `AbstractFlociContainer` (constructed from a
-  `CloudDescriptor` — image, port, health/reset paths and env-var names of one emulator; service config registry,
-  env-var/port/file-mount wiring, Docker socket auto-detection, log level, dedicated network, per-start resource
-  namespace with sibling cleanup on stop, `reset()`, graceful stop) and `AbstractServiceConfig`/
+  `CloudDescriptor` — image, port, contract and legacy control-plane paths and env-var names of one emulator; service
+  config registry, env-var/port/file-mount wiring, Docker socket auto-detection, log level, dedicated network,
+  per-start resource namespace with sibling cleanup on stop, `reset()`, graceful stop), its `ControlPlane` (readiness
+  via `ControlPlaneWaitStrategy`, reset, TLS certificate, pre-contract detection; see "Control plane" below) and `AbstractServiceConfig`/
   `AbstractServiceConfigBuilder`. Publishes its test helpers (`ContainerUtils`, `TransferableCopyInspector`)
   as test-jar.
 - `testcontainers-floci-aws/` — AWS module (published as `testcontainers-floci` up to 2.16.1): `FlociContainer` extending `AbstractFlociContainer`. Its public API must stay
@@ -39,8 +40,10 @@ mvn verify
 `mvn test` runs the unit tests (Surefire) and needs no Docker. Every test that starts a container carries
 `@Tag("integration")` (once on each `AbstractServiceTest`, otherwise on the class or method) and runs in the
 `integration-test` phase (Failsafe), so `mvn verify` needs Docker. Integration tests use the emulator images pinned in
-`.github/docker-images.txt` (read by the core test-jar's `TestImages`; no other file names a pinned tag);
-`-Dfloci.test-image.tag=nightly` runs them against another tag. A new container-starting test outside the
+`.github/docker-images.txt` (read by the core test-jar's `TestImages`; no other file names a pinned tag): the
+`[contract]` set (`TestImages.pinnedImage`) for the whole suite, the `[pre-contract]` set
+(`TestImages.preContractImage`) only for each module's `ControlPlaneFallbackTest`.
+`-Dfloci.test-image.tag=nightly` runs the contract set against another tag. A new container-starting test outside the
 `services/` packages needs the tag too. Run a single test class with:
 
 ```
@@ -124,6 +127,34 @@ entry point; everything else hangs off it:
   unchecked. When adding a service, verify this test lists all config classes under `config/services/` and fill in
   any gaps.
 
+## Control plane
+
+Every module calls the control-plane contract under `/_floci`. `CloudDescriptor` carries the
+contract paths (`ControlPlanePaths.CONTRACT`, the default) and the cloud's legacy paths (`legacyControlPlanePaths`), so
+the fallback can be deleted in one place once the oldest supported image serves the contract.
+
+| Purpose              | Contract path              | Legacy fallback on a pre-contract image                                                 |
+|----------------------|----------------------------|-----------------------------------------------------------------------------------------|
+| Health / readiness   | `GET /_floci/health`       | aws, az: same path. gcp `/_floci-gcp/health`, oci `/_floci-oci/health`                  |
+| Hook-aware readiness | `GET /_floci/init`         | gcp `/_floci-gcp/init`, oci `/_floci-oci/init`; az none (health is used); aws same path |
+| State reset          | `POST /_floci/state/reset` | az `/_admin/reset` (`204`), gcp `/_floci-gcp/state/reset`, oci `/_floci-oci/state/reset` |
+| TLS certificate      | `GET /_floci/tls-cert`     | aws `/_floci/ca.pem`, gcp `/_floci-gcp/tls-cert`; oci none (file copied from container) |
+
+Detection lives in `ControlPlane` (core), decided once per start and reset by `doStart()`:
+
+- The readiness wait (`ControlPlaneWaitStrategy`) probes `/_floci/health`. A `404` marks a pre-contract image and the
+  wait continues on the legacy path, where a `404` only means "not up yet". Any other answer (`200`, `503 DOWN`,
+  `401`) means contract; connection errors decide nothing. 404 bodies are never parsed. One exception: a `503`
+  without the contract's `"status": "UP"|"DOWN"` (an old gcp with GCS disabled routes `/_floci/health` to GCS) is
+  settled by the legacy health path.
+- aws and az serve `/_floci/health` on old images too, so for them each path with a different legacy entry (az reset
+  -> `/_admin/reset`, aws tls-cert -> `/_floci/ca.pem`) decides for itself on its first call: a contract `404` is
+  retried on the legacy path, kept only if it answers non-`404`; the choice is recorded per path until the next start.
+- A health body whose `cloud` names another cloud fails with "port 4566 answered as floci-az, expected floci (aws)".
+- aws and oci wait on `/_floci/init` (`Readiness.initReady()` / a custom predicate); az and gcp on health.
+- Unit tests: `ControlPlaneTest` (stub HTTP server). Integration: `ControlPlaneFallbackTest` per module, on both the
+  contract and the pre-contract image.
+
 ## Azure module (`testcontainers-floci-az`)
 
 Mirrors the AWS module, with these differences:
@@ -189,10 +220,11 @@ sidecars), with these differences:
 
 - Naming follows Floci OCI (`mock`, not `mocked`). The root `default-*` properties are container methods
   (`withRegion`/`withRealm`/`withTenancyId`/`withNamespace`, env vars `FLOCI_OCI_DEFAULT_*`), not a config class.
-- The wait strategy polls `/_floci-oci/init` for `"ready": true`. While `AuthConfig.requireSignature` is on, Floci OCI
-  also rejects unsigned requests to its own `/_floci-oci` endpoints, so a `401 NotAuthenticated` counts as ready.
-- `getEndpoint()` switches to `https://` while TLS is enabled; there is no cert endpoint, so `getTlsCertificate()`
-  copies the certificate out of the container (`/app/data/tls/floci-selfsigned.crt`).
+- The wait strategy polls `/_floci/init` for `"ready": true`. While `AuthConfig.requireSignature` is on, images before
+  0.7.0 also reject unsigned requests to their own `/_floci-oci` endpoints, so a `401 NotAuthenticated` counts as ready.
+- `getEndpoint()` switches to `https://` while TLS is enabled. `getTlsCertificate()` reads `/_floci/tls-cert`; images
+  before 0.7.0 have no cert endpoint, so there it copies the certificate out of the container
+  (`/app/data/tls/floci-selfsigned.crt`).
 - There is no OCI SDK in main scope. `getConfigProfile()` returns an `OciConfigProfile` (user, tenancy, fingerprint,
   key file, region) signed with a throwaway RSA key generated once per container, which the SDK's
   `ConfigFileAuthenticationDetailsProvider` loads via `writeConfigFile()`. The shared `AbstractServiceTest` signs requests with a random RSA key
@@ -299,8 +331,8 @@ run has nothing to do — report that and stop.
 
 ### Step 2 — Update the pinned test image
 
-Move the provider's line in `.github/docker-images.txt` to the release (`floci/floci:2.3.0` → `floci/floci:$RELEASE`)
-and leave the other providers' lines alone. Pull the image to make sure it is published — Docker Hub can lag behind
+Move the provider's line in the `[contract]` set of `.github/docker-images.txt` to the release
+(`floci/floci:2.6.0` → `floci/floci:$RELEASE`) and leave the other providers' lines and the `[pre-contract]` set alone. Pull the image to make sure it is published — Docker Hub can lag behind
 the GitHub release by a while; if the pull fails, stop and report instead of migrating against a missing image:
 
 ```bash

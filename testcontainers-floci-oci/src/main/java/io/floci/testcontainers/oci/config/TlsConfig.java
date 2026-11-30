@@ -10,9 +10,10 @@ import java.util.Optional;
  * (protocol sniffing), so both are served simultaneously. The URLs Floci OCI returns in API responses
  * (e.g. Vault management and crypto endpoints) switch to {@code https://} as well.
  *
- * <p>Floci OCI has no endpoint serving its certificate. The auto-generated self-signed certificate is
- * persisted under {@code /app/data/tls/} inside the container; {@code FlociOciContainer#getTlsCertificate()}
- * reads it from there.
+ * <p>Floci OCI serves its certificate at {@code GET /_floci/tls-cert} (see
+ * {@code FlociOciContainer#getTlsCertificate()}). Images before 0.7.0 have no such endpoint; there the
+ * auto-generated self-signed certificate, persisted under {@code /app/data/tls/} inside the container, is read
+ * from the container instead.
  *
  * <p>Instances are created via {@link Builder}:
  * <pre>{@code
