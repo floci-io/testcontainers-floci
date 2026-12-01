@@ -411,8 +411,11 @@ class ControlPlaneTest {
      */
     private static final class StubServer {
 
+        private record Answer(int status, String body) {
+        }
+
         private final HttpServer server;
-        private final Map<String, Deque<String[]>> answers = new ConcurrentHashMap<>();
+        private final Map<String, Deque<Answer>> answers = new ConcurrentHashMap<>();
         private final List<String> requests = new CopyOnWriteArrayList<>();
 
         StubServer() throws IOException {
@@ -421,9 +424,9 @@ class ControlPlaneTest {
                 String key = exchange.getRequestMethod() + " " + exchange.getRequestURI().getPath();
                 requests.add(key);
                 exchange.getRequestBody().readAllBytes();
-                String[] answer = next(key);
-                int status = Integer.parseInt(answer[0]);
-                byte[] body = answer[1].getBytes(StandardCharsets.UTF_8);
+                Answer answer = next(key);
+                int status = answer.status();
+                byte[] body = answer.body().getBytes(StandardCharsets.UTF_8);
                 if (status == 204 || body.length == 0) {
                     exchange.sendResponseHeaders(status, -1);
                 } else {
@@ -444,17 +447,20 @@ class ControlPlaneTest {
 
         /** Answers {@code key} with the given status/body pairs in turn, repeating the last one. */
         void answerInTurn(String key, Object... statusesAndBodies) {
-            Deque<String[]> queue = new ArrayDeque<>();
+            if (statusesAndBodies.length == 0 || statusesAndBodies.length % 2 != 0) {
+                throw new IllegalArgumentException("expected status/body pairs, got " + statusesAndBodies.length + " values");
+            }
+            Deque<Answer> queue = new ArrayDeque<>();
             for (int i = 0; i < statusesAndBodies.length; i += 2) {
-                queue.add(new String[]{String.valueOf(statusesAndBodies[i]), (String) statusesAndBodies[i + 1]});
+                queue.add(new Answer((Integer) statusesAndBodies[i], (String) statusesAndBodies[i + 1]));
             }
             answers.put(key, queue);
         }
 
-        private synchronized String[] next(String key) {
-            Deque<String[]> queue = answers.get(key);
+        private synchronized Answer next(String key) {
+            Deque<Answer> queue = answers.get(key);
             if (queue == null) {
-                return new String[]{"404", ""};
+                return new Answer(404, "");
             }
             return queue.size() > 1 ? queue.poll() : queue.peek();
         }
