@@ -239,6 +239,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private ResourceGroupsConfig resourceGroupsConfig = ResourceGroupsConfig.builder().build();
     private SignerConfig signerConfig = SignerConfig.builder().build();
     private XrayConfig xrayConfig = XrayConfig.builder().build();
+    private Ec2InstanceConnectConfig ec2InstanceConnectConfig = Ec2InstanceConnectConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -372,7 +373,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> paymentCryptographyConfig, c -> paymentCryptographyConfig = c),
             new ServiceConfigAccessor<>(() -> resourceGroupsConfig, c -> resourceGroupsConfig = c),
             new ServiceConfigAccessor<>(() -> signerConfig, c -> signerConfig = c),
-            new ServiceConfigAccessor<>(() -> xrayConfig, c -> xrayConfig = c)
+            new ServiceConfigAccessor<>(() -> xrayConfig, c -> xrayConfig = c),
+            new ServiceConfigAccessor<>(() -> ec2InstanceConnectConfig, c -> ec2InstanceConnectConfig = c)
     );
 
     /**
@@ -4800,6 +4802,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.xrayConfig = builder.build();
         xrayConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * EC2 Instance Connect-specific settings.
+     *
+     * @return the EC2 Instance Connect configuration
+     */
+    public Ec2InstanceConnectConfig getEc2InstanceConnectConfig() {
+        return ec2InstanceConnectConfig;
+    }
+
+    /**
+     * Configures EC2 Instance Connect-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withEc2InstanceConnectConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link Ec2InstanceConnectConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withEc2InstanceConnectConfig(Consumer<Ec2InstanceConnectConfig.Builder> configurer) {
+        Ec2InstanceConnectConfig.Builder builder = ec2InstanceConnectConfig.toBuilder();
+        configurer.accept(builder);
+        this.ec2InstanceConnectConfig = builder.build();
+        ec2InstanceConnectConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
