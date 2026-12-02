@@ -47,6 +47,12 @@
         <spring-boot.version>3.5.16</spring-boot.version>
         <spring-cloud-aws.version>3.4.2</spring-cloud-aws.version>
         <aws-sdk.version>2.59.11</aws-sdk.version>
+        <!--
+            Last AWS SDK release whose clients for the services pinned to it in testcontainers-floci/pom.xml still
+            speak AWS JSON 1.1. From 2.58.0 these clients speak Smithy RPC v2 CBOR, which Floci does not serve for them
+            yet (404). Remove the property, the pins and the dependabot ignores once Floci supports it.
+        -->
+        <aws-sdk-json-protocol.version>2.57.13</aws-sdk-json-protocol.version>
         <junit.version>5.14.4</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <slf4j.version>2.0.20</slf4j.version>

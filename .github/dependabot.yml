@@ -5,6 +5,21 @@ updates:
     ignore:
       # Pinned to the last JSON-protocol client, see testcontainers-floci/pom.xml
       - dependency-name: "software.amazon.awssdk:translate"
+      # Pinned to the last JSON-protocol clients (aws-sdk-json-protocol.version in pom.xml): from 2.58.0 they speak
+      # Smithy RPC v2 CBOR, which Floci does not serve for them yet
+      - dependency-name: "software.amazon.awssdk:textract"
+      - dependency-name: "software.amazon.awssdk:cloudhsmv2"
+      - dependency-name: "software.amazon.awssdk:comprehend"
+      - dependency-name: "software.amazon.awssdk:networkfirewall"
+      - dependency-name: "software.amazon.awssdk:datasync"
+      - dependency-name: "software.amazon.awssdk:transcribe"
+      - dependency-name: "software.amazon.awssdk:servicediscovery"
+      - dependency-name: "software.amazon.awssdk:codepipeline"
+      - dependency-name: "software.amazon.awssdk:codebuild"
+      - dependency-name: "software.amazon.awssdk:resourcegroupstaggingapi"
+      - dependency-name: "software.amazon.awssdk:memorydb"
+      - dependency-name: "software.amazon.awssdk:codedeploy"
+      - dependency-name: "software.amazon.awssdk:servicecatalog"
     schedule:
       interval: daily
     open-pull-requests-limit: 10
@@ -16,6 +31,21 @@ updates:
     ignore:
       # Pinned to the last JSON-protocol client, see testcontainers-floci/pom.xml
       - dependency-name: "software.amazon.awssdk:translate"
+      # Pinned to the last JSON-protocol clients (aws-sdk-json-protocol.version in pom.xml): from 2.58.0 they speak
+      # Smithy RPC v2 CBOR, which Floci does not serve for them yet
+      - dependency-name: "software.amazon.awssdk:textract"
+      - dependency-name: "software.amazon.awssdk:cloudhsmv2"
+      - dependency-name: "software.amazon.awssdk:comprehend"
+      - dependency-name: "software.amazon.awssdk:networkfirewall"
+      - dependency-name: "software.amazon.awssdk:datasync"
+      - dependency-name: "software.amazon.awssdk:transcribe"
+      - dependency-name: "software.amazon.awssdk:servicediscovery"
+      - dependency-name: "software.amazon.awssdk:codepipeline"
+      - dependency-name: "software.amazon.awssdk:codebuild"
+      - dependency-name: "software.amazon.awssdk:resourcegroupstaggingapi"
+      - dependency-name: "software.amazon.awssdk:memorydb"
+      - dependency-name: "software.amazon.awssdk:codedeploy"
+      - dependency-name: "software.amazon.awssdk:servicecatalog"
       - dependency-name: "org.testcontainers:*"
         update-types: [ "version-update:semver-major" ]
       - dependency-name: "org.springframework.boot:*"
