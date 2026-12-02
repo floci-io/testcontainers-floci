@@ -224,6 +224,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>resourcegroupstaggingapi</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -254,11 +256,15 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>codebuild</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>codedeploy</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -294,6 +300,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>textract</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -324,6 +332,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>servicediscovery</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -404,6 +414,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>codepipeline</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -414,6 +426,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>memorydb</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -454,6 +468,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>cloudhsmv2</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -474,11 +490,15 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>comprehend</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>transcribe</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -519,11 +539,15 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>servicecatalog</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>networkfirewall</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -677,6 +701,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>datasync</artifactId>
+            <!-- Pinned to the last JSON-protocol client, see aws-sdk-json-protocol.version -->
+            <version>${aws-sdk-json-protocol.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
