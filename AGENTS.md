@@ -118,7 +118,7 @@ the Floci config changes" / similar.
 | Upstream Floci           | https://github.com/floci-io/floci (releases: https://github.com/floci-io/floci/releases)                      |
 | The user's fork          | https://github.com/cfranzen/floci — kept in sync with upstream `main`                                          |
 | Migration marker         | Annotated tag `migrated-to-testcontainers` in the fork; points at the last Floci commit already migrated      |
-| The file to diff         | `src/main/java/io/github/hectorvent/floci/config/EmulatorConfig.java` (in the Floci repo)                     |
+| The file to diff         | `src/main/java/io/floci/aws/config/EmulatorConfig.java` (in the Floci repo)                                   |
 
 The tag is maintained **manually by the user**. Never create, move, or push it yourself — at the end, report the
 commit you diffed against so the user can move the tag.
@@ -145,7 +145,16 @@ git clone --filter=blob:none https://github.com/cfranzen/floci.git <scratchpad>/
 cd <scratchpad>/floci
 git rev-parse migrated-to-testcontainers^{commit}   # base (the tag is annotated → dereference it)
 git rev-parse main                                  # head — note this SHA, it's what the user will move the tag to
-git diff migrated-to-testcontainers main -- src/main/java/io/github/hectorvent/floci/config/EmulatorConfig.java
+git diff migrated-to-testcontainers main -- src/main/java/io/floci/aws/config/EmulatorConfig.java
+```
+
+Floci moved its Java package from `io.github.hectorvent.floci` to `io.floci.aws` in 2.5.0 (floci-io/floci#7689). If
+the base still predates that rename, the path-limited diff above shows the whole file as deleted; diff the two paths
+explicitly instead (also when reading code that consumes a property, which moved the same way):
+
+```bash
+git diff migrated-to-testcontainers:src/main/java/io/github/hectorvent/floci/config/EmulatorConfig.java \
+         <head>:src/main/java/io/floci/aws/config/EmulatorConfig.java
 ```
 
 Pin the head SHA you noted and keep diffing against that SHA (not `main`) for the rest of the session, so the result
