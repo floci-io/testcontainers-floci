@@ -50,7 +50,7 @@
         <junit.version>5.14.4</junit.version>
         <assertj.version>3.27.7</assertj.version>
         <slf4j.version>2.0.20</slf4j.version>
-        <awaitility.version>4.3.0</awaitility.version>
+        <awaitility.version>4.4.0</awaitility.version>
     </properties>
 
     <dependencyManagement>
