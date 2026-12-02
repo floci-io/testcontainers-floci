@@ -235,6 +235,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private ElbConfig elbConfig = ElbConfig.builder().build();
     private DsqlConfig dsqlConfig = DsqlConfig.builder().build();
     private EventBridgeV2Config eventBridgeV2Config = EventBridgeV2Config.builder().build();
+    private PaymentCryptographyConfig paymentCryptographyConfig = PaymentCryptographyConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -364,7 +365,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> dmsConfig, c -> dmsConfig = c),
             new ServiceConfigAccessor<>(() -> elbConfig, c -> elbConfig = c),
             new ServiceConfigAccessor<>(() -> dsqlConfig, c -> dsqlConfig = c),
-            new ServiceConfigAccessor<>(() -> eventBridgeV2Config, c -> eventBridgeV2Config = c)
+            new ServiceConfigAccessor<>(() -> eventBridgeV2Config, c -> eventBridgeV2Config = c),
+            new ServiceConfigAccessor<>(() -> paymentCryptographyConfig, c -> paymentCryptographyConfig = c)
     );
 
     /**
@@ -4680,6 +4682,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.eventBridgeV2Config = builder.build();
         eventBridgeV2Config.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * Payment Cryptography-specific settings.
+     *
+     * @return the Payment Cryptography configuration
+     */
+    public PaymentCryptographyConfig getPaymentCryptographyConfig() {
+        return paymentCryptographyConfig;
+    }
+
+    /**
+     * Configures Payment Cryptography-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withPaymentCryptographyConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link PaymentCryptographyConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withPaymentCryptographyConfig(Consumer<PaymentCryptographyConfig.Builder> configurer) {
+        PaymentCryptographyConfig.Builder builder = paymentCryptographyConfig.toBuilder();
+        configurer.accept(builder);
+        this.paymentCryptographyConfig = builder.build();
+        paymentCryptographyConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
