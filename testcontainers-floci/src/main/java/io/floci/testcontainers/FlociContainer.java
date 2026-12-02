@@ -234,6 +234,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private DmsConfig dmsConfig = DmsConfig.builder().build();
     private ElbConfig elbConfig = ElbConfig.builder().build();
     private DsqlConfig dsqlConfig = DsqlConfig.builder().build();
+    private EventBridgeV2Config eventBridgeV2Config = EventBridgeV2Config.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -362,7 +363,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> marketplaceConfig, c -> marketplaceConfig = c),
             new ServiceConfigAccessor<>(() -> dmsConfig, c -> dmsConfig = c),
             new ServiceConfigAccessor<>(() -> elbConfig, c -> elbConfig = c),
-            new ServiceConfigAccessor<>(() -> dsqlConfig, c -> dsqlConfig = c)
+            new ServiceConfigAccessor<>(() -> dsqlConfig, c -> dsqlConfig = c),
+            new ServiceConfigAccessor<>(() -> eventBridgeV2Config, c -> eventBridgeV2Config = c)
     );
 
     /**
@@ -4650,6 +4652,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         this.dsqlConfig = builder.build();
         configureExposedPorts();
         dsqlConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * EventBridge V2-specific settings.
+     *
+     * @return the EventBridge V2 configuration
+     */
+    public EventBridgeV2Config getEventBridgeV2Config() {
+        return eventBridgeV2Config;
+    }
+
+    /**
+     * Configures EventBridge V2-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withEventBridgeV2Config(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link EventBridgeV2Config.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withEventBridgeV2Config(Consumer<EventBridgeV2Config.Builder> configurer) {
+        EventBridgeV2Config.Builder builder = eventBridgeV2Config.toBuilder();
+        configurer.accept(builder);
+        this.eventBridgeV2Config = builder.build();
+        eventBridgeV2Config.applyEnvVarsToContainer(this);
         return this;
     }
 
