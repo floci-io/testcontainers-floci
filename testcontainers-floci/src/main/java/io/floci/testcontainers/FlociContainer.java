@@ -233,6 +233,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private MarketplaceConfig marketplaceConfig = MarketplaceConfig.builder().build();
     private DmsConfig dmsConfig = DmsConfig.builder().build();
     private ElbConfig elbConfig = ElbConfig.builder().build();
+    private DsqlConfig dsqlConfig = DsqlConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -360,7 +361,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> codeArtifactConfig, c -> codeArtifactConfig = c),
             new ServiceConfigAccessor<>(() -> marketplaceConfig, c -> marketplaceConfig = c),
             new ServiceConfigAccessor<>(() -> dmsConfig, c -> dmsConfig = c),
-            new ServiceConfigAccessor<>(() -> elbConfig, c -> elbConfig = c)
+            new ServiceConfigAccessor<>(() -> elbConfig, c -> elbConfig = c),
+            new ServiceConfigAccessor<>(() -> dsqlConfig, c -> dsqlConfig = c)
     );
 
     /**
@@ -4619,6 +4621,35 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.elbConfig = builder.build();
         elbConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * Aurora DSQL-specific settings.
+     *
+     * @return the Aurora DSQL configuration
+     */
+    public DsqlConfig getDsqlConfig() {
+        return dsqlConfig;
+    }
+
+    /**
+     * Configures Aurora DSQL-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withDsqlConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link DsqlConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withDsqlConfig(Consumer<DsqlConfig.Builder> configurer) {
+        DsqlConfig.Builder builder = dsqlConfig.toBuilder();
+        configurer.accept(builder);
+        this.dsqlConfig = builder.build();
+        configureExposedPorts();
+        dsqlConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
