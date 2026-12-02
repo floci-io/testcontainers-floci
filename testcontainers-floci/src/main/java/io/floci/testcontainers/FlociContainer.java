@@ -237,6 +237,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private EventBridgeV2Config eventBridgeV2Config = EventBridgeV2Config.builder().build();
     private PaymentCryptographyConfig paymentCryptographyConfig = PaymentCryptographyConfig.builder().build();
     private ResourceGroupsConfig resourceGroupsConfig = ResourceGroupsConfig.builder().build();
+    private SignerConfig signerConfig = SignerConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -368,7 +369,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> dsqlConfig, c -> dsqlConfig = c),
             new ServiceConfigAccessor<>(() -> eventBridgeV2Config, c -> eventBridgeV2Config = c),
             new ServiceConfigAccessor<>(() -> paymentCryptographyConfig, c -> paymentCryptographyConfig = c),
-            new ServiceConfigAccessor<>(() -> resourceGroupsConfig, c -> resourceGroupsConfig = c)
+            new ServiceConfigAccessor<>(() -> resourceGroupsConfig, c -> resourceGroupsConfig = c),
+            new ServiceConfigAccessor<>(() -> signerConfig, c -> signerConfig = c)
     );
 
     /**
@@ -4740,6 +4742,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.resourceGroupsConfig = builder.build();
         resourceGroupsConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * Signer-specific settings.
+     *
+     * @return the Signer configuration
+     */
+    public SignerConfig getSignerConfig() {
+        return signerConfig;
+    }
+
+    /**
+     * Configures Signer-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withSignerConfig(c -> c.mockSigningJobs(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link SignerConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withSignerConfig(Consumer<SignerConfig.Builder> configurer) {
+        SignerConfig.Builder builder = signerConfig.toBuilder();
+        configurer.accept(builder);
+        this.signerConfig = builder.build();
+        signerConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
