@@ -236,6 +236,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private DsqlConfig dsqlConfig = DsqlConfig.builder().build();
     private EventBridgeV2Config eventBridgeV2Config = EventBridgeV2Config.builder().build();
     private PaymentCryptographyConfig paymentCryptographyConfig = PaymentCryptographyConfig.builder().build();
+    private ResourceGroupsConfig resourceGroupsConfig = ResourceGroupsConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -366,7 +367,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> elbConfig, c -> elbConfig = c),
             new ServiceConfigAccessor<>(() -> dsqlConfig, c -> dsqlConfig = c),
             new ServiceConfigAccessor<>(() -> eventBridgeV2Config, c -> eventBridgeV2Config = c),
-            new ServiceConfigAccessor<>(() -> paymentCryptographyConfig, c -> paymentCryptographyConfig = c)
+            new ServiceConfigAccessor<>(() -> paymentCryptographyConfig, c -> paymentCryptographyConfig = c),
+            new ServiceConfigAccessor<>(() -> resourceGroupsConfig, c -> resourceGroupsConfig = c)
     );
 
     /**
@@ -4710,6 +4712,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.paymentCryptographyConfig = builder.build();
         paymentCryptographyConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * Resource Groups-specific settings.
+     *
+     * @return the Resource Groups configuration
+     */
+    public ResourceGroupsConfig getResourceGroupsConfig() {
+        return resourceGroupsConfig;
+    }
+
+    /**
+     * Configures Resource Groups-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withResourceGroupsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link ResourceGroupsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withResourceGroupsConfig(Consumer<ResourceGroupsConfig.Builder> configurer) {
+        ResourceGroupsConfig.Builder builder = resourceGroupsConfig.toBuilder();
+        configurer.accept(builder);
+        this.resourceGroupsConfig = builder.build();
+        resourceGroupsConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
