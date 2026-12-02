@@ -88,11 +88,6 @@ class ArmServiceTest extends AbstractServiceTest {
                             + "&client_secret=floci-az-dev-secret&scope=https%3A%2F%2Fmanagement.azure.com%2F.default");
             assertThat(token.status()).as(token.toString()).isEqualTo(200);
 
-            RestResponse token = restForm(armFloci, "/organizations/oauth2/v2.0/token",
-                    "grant_type=client_credentials&client_id=my-app&client_secret=secret"
-                            + "&scope=https%3A%2F%2Fmanagement.azure.com%2F.default");
-            assertThat(token.status()).as(token.toString()).isEqualTo(200);
-
             RestResponse response = rest(armFloci, "GET",
                     "/subscriptions/55555555-0000-0000-0000-000000000000?api-version=2022-12-01", null,
                     token.json().path("access_token").asText());
