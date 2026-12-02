@@ -238,6 +238,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private PaymentCryptographyConfig paymentCryptographyConfig = PaymentCryptographyConfig.builder().build();
     private ResourceGroupsConfig resourceGroupsConfig = ResourceGroupsConfig.builder().build();
     private SignerConfig signerConfig = SignerConfig.builder().build();
+    private XrayConfig xrayConfig = XrayConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -370,7 +371,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> eventBridgeV2Config, c -> eventBridgeV2Config = c),
             new ServiceConfigAccessor<>(() -> paymentCryptographyConfig, c -> paymentCryptographyConfig = c),
             new ServiceConfigAccessor<>(() -> resourceGroupsConfig, c -> resourceGroupsConfig = c),
-            new ServiceConfigAccessor<>(() -> signerConfig, c -> signerConfig = c)
+            new ServiceConfigAccessor<>(() -> signerConfig, c -> signerConfig = c),
+            new ServiceConfigAccessor<>(() -> xrayConfig, c -> xrayConfig = c)
     );
 
     /**
@@ -4770,6 +4772,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.signerConfig = builder.build();
         signerConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * X-Ray-specific settings.
+     *
+     * @return the X-Ray configuration
+     */
+    public XrayConfig getXrayConfig() {
+        return xrayConfig;
+    }
+
+    /**
+     * Configures X-Ray-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withXrayConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link XrayConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withXrayConfig(Consumer<XrayConfig.Builder> configurer) {
+        XrayConfig.Builder builder = xrayConfig.toBuilder();
+        configurer.accept(builder);
+        this.xrayConfig = builder.build();
+        xrayConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
