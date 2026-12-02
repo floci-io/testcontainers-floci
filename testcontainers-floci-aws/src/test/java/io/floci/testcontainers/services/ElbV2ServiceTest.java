@@ -3,6 +3,7 @@ package io.floci.testcontainers.services;
 import io.floci.testcontainers.FlociContainer;
 import org.junit.jupiter.api.*;
 import software.amazon.awssdk.core.SdkBytes;
+import software.amazon.awssdk.retries.api.BackoffStrategy;
 import software.amazon.awssdk.services.ec2.Ec2Client;
 import software.amazon.awssdk.services.ec2.model.AvailabilityZone;
 import software.amazon.awssdk.services.elasticloadbalancingv2.ElasticLoadBalancingV2Client;
