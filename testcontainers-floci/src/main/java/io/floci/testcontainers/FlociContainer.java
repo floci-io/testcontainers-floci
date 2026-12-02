@@ -240,6 +240,7 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
     private SignerConfig signerConfig = SignerConfig.builder().build();
     private XrayConfig xrayConfig = XrayConfig.builder().build();
     private Ec2InstanceConnectConfig ec2InstanceConnectConfig = Ec2InstanceConnectConfig.builder().build();
+    private QuickSightConfig quickSightConfig = QuickSightConfig.builder().build();
 
     private final List<ServiceConfigAccessor<?>> serviceConfigAccessors = List.<ServiceConfigAccessor<?>>of(
             new ServiceConfigAccessor<>(() -> acmConfig, c -> acmConfig = c),
@@ -374,7 +375,8 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
             new ServiceConfigAccessor<>(() -> resourceGroupsConfig, c -> resourceGroupsConfig = c),
             new ServiceConfigAccessor<>(() -> signerConfig, c -> signerConfig = c),
             new ServiceConfigAccessor<>(() -> xrayConfig, c -> xrayConfig = c),
-            new ServiceConfigAccessor<>(() -> ec2InstanceConnectConfig, c -> ec2InstanceConnectConfig = c)
+            new ServiceConfigAccessor<>(() -> ec2InstanceConnectConfig, c -> ec2InstanceConnectConfig = c),
+            new ServiceConfigAccessor<>(() -> quickSightConfig, c -> quickSightConfig = c)
     );
 
     /**
@@ -4830,6 +4832,34 @@ public class FlociContainer extends GenericContainer<FlociContainer> {
         configurer.accept(builder);
         this.ec2InstanceConnectConfig = builder.build();
         ec2InstanceConnectConfig.applyEnvVarsToContainer(this);
+        return this;
+    }
+
+    /**
+     * QuickSight-specific settings.
+     *
+     * @return the QuickSight configuration
+     */
+    public QuickSightConfig getQuickSightConfig() {
+        return quickSightConfig;
+    }
+
+    /**
+     * Configures QuickSight-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withQuickSightConfig(c -> c.embedBaseUrl("https://quicksight.example.test"));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link QuickSightConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withQuickSightConfig(Consumer<QuickSightConfig.Builder> configurer) {
+        QuickSightConfig.Builder builder = quickSightConfig.toBuilder();
+        configurer.accept(builder);
+        this.quickSightConfig = builder.build();
+        quickSightConfig.applyEnvVarsToContainer(this);
         return this;
     }
 
