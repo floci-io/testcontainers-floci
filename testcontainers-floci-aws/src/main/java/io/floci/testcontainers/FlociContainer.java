@@ -4,11 +4,12 @@ import io.floci.testcontainers.config.*;
 import io.floci.testcontainers.config.services.*;
 import io.floci.testcontainers.core.AbstractFlociContainer;
 import io.floci.testcontainers.core.CloudDescriptor;
+import io.floci.testcontainers.core.ControlPlane;
+import io.floci.testcontainers.core.ControlPlanePaths;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 import org.testcontainers.containers.BindMode;
-import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
 
@@ -59,15 +60,21 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     public static final int PORT = 4566;
 
     /**
-     * Description of the Floci AWS emulator.
+     * Description of the Floci AWS emulator. Its control plane is the {@code /_floci} contract; images before 2.6.0
+     * serve the same health, init and reset paths but no {@code /_floci/tls-cert}, so the certificate is read from
+     * {@code /_floci/ca.pem} there.
      */
     public static final CloudDescriptor DESCRIPTOR = CloudDescriptor.builder()
             .name("aws")
             .image(DEFAULT_IMAGE_NAME.getUnversionedPart())
             .port(PORT)
             .envPrefix("FLOCI_")
-            .healthPath("/_floci/health")
-            .resetPath("/_floci/state/reset")
+            .legacyControlPlanePaths(ControlPlanePaths.builder()
+                    .health("/_floci/health")
+                    .init("/_floci/init")
+                    .reset("/_floci/state/reset")
+                    .tlsCert("/_floci/ca.pem")
+                    .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_GITHUB_HECTORVENT__LEVEL")
             .networkEnvVar("FLOCI_SERVICES_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_DOCKER_RESOURCE_NAMESPACE")
@@ -254,10 +261,7 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
 
         // /_floci/health answers as soon as the HTTP server is up; /_floci/init reports "ready" only after the
         // ready-stage init hooks have run, so a started container means the hooks are done.
-        waitingFor(Wait.forHttp("/_floci/init")
-                .forPort(PORT)
-                .forStatusCode(200)
-                .forResponsePredicate(response -> response.matches("(?s).*\"ready\"\\s*:\\s*true.*"))
+        waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.initReady())
                 .withStartupTimeout(STARTUP_TIMEOUT));
 
         // Configure ports, env vars and file mounts
@@ -491,6 +495,26 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     }
 
     /**
+     * Fetches the PEM certificate HTTPS clients of this Floci instance have to trust, from
+     * {@code GET /_floci/tls-cert}: Floci's local root CA, preceded by the certificate configured via
+     * {@link TlsConfig.Builder#certPath(String)} if any. Images before 2.6.0 serve it at {@code GET /_floci/ca.pem}
+     * instead, which is used there.
+     *
+     * <p>TLS counts as enabled when the container's environment sets {@code FLOCI_TLS_ENABLED=true}, which
+     * {@link #withTlsConfig(Consumer)} does; setting it via {@link #withEnv(String, String)} works too.
+     *
+     * @return the PEM-encoded certificate
+     * @throws IllegalStateException if TLS is not enabled or the certificate is not available
+     */
+    public String getTlsCertificate() {
+        if (!isTlsEnabled()) {
+            throw new IllegalStateException("TLS is not enabled, see withTlsConfig(...)");
+        }
+        return getControlPlane().tlsCertificate()
+                .orElseThrow(() -> new IllegalStateException("This Floci image serves no TLS certificate"));
+    }
+
+    /**
      * Returns the TLS configuration.
      *
      * @return the TLS configuration
@@ -503,7 +527,8 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
      * Configures TLS/HTTPS for the Floci server.
      *
      * <p>By default, a server certificate issued by Floci's local root CA is auto-generated; clients
-     * trust that CA (served at {@code GET /_floci/ca.pem}), not the leaf. To use a custom certificate,
+     * trust that CA, not the leaf. {@link #getTlsCertificate()} returns the certificate to trust (served at
+     * {@code GET /_floci/tls-cert}). To use a custom certificate,
      * provide paths to the PEM certificate and private key files:
      *
      * <pre>{@code

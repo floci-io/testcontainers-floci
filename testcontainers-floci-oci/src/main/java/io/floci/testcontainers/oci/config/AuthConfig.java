@@ -80,8 +80,9 @@ public class AuthConfig {
          * Sets whether requests without a structurally valid OCI Signature {@code Authorization} header are
          * rejected with {@code 401 NotAuthenticated}. Floci OCI only parses the signature for tenancy and user
          * context; the RSA signature itself is never verified, so any locally generated key works. Object Storage
-         * pre-authenticated requests are exempt. Note that Floci OCI currently also rejects unsigned requests to
-         * its own {@code /_floci-oci/...} endpoints (e.g. health) while this is enabled.
+         * pre-authenticated requests and the {@code /_floci} control plane are exempt; images before 0.7.0 also
+         * reject unsigned requests to their own {@code /_floci-oci/...} endpoints (e.g. health) while this is
+         * enabled.
          *
          * @param requireSignature {@code true} to require signed requests (default {@value DEFAULT_REQUIRE_SIGNATURE})
          * @return this builder

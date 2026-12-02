@@ -122,7 +122,7 @@ class FlociOciContainerTest {
             container.start();
 
             HttpResponse<String> response = HttpClient.newHttpClient().send(
-                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci-oci/health")).build(),
+                    HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci/health")).build(),
                     HttpResponse.BodyHandlers.ofString());
 
             assertThat(response.statusCode()).isEqualTo(200);

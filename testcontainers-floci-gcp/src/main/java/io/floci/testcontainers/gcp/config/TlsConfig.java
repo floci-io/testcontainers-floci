@@ -11,7 +11,7 @@ import java.util.Optional;
  *
  * <p>Use it for clients that insist on HTTPS, such as {@code gcloud} or the Terraform/OpenTofu
  * {@code google} provider without an explicit plain-HTTP endpoint override. The certificate clients have to trust is served at
- * {@code GET /_floci-gcp/tls-cert} (see {@code FlociGcpContainer#getTlsCertificate()}).
+ * {@code GET /_floci/tls-cert} (see {@code FlociGcpContainer#getTlsCertificate()}).
  *
  * <p>Instances are created via {@link Builder}:
  * <pre>{@code

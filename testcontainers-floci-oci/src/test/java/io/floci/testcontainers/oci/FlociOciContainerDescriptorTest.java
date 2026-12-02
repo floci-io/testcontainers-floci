@@ -1,5 +1,6 @@
 package io.floci.testcontainers.oci;
 
+import io.floci.testcontainers.core.ControlPlanePaths;
 import io.floci.testcontainers.core.config.services.AbstractServiceConfig;
 import org.junit.jupiter.api.Test;
 
@@ -17,8 +18,11 @@ class FlociOciContainerDescriptorTest {
         assertThat(FlociOciContainer.DESCRIPTOR.getImage()).isEqualTo("floci/floci-oci");
         assertThat(FlociOciContainer.DESCRIPTOR.getPort()).isEqualTo(4599);
         assertThat(FlociOciContainer.DESCRIPTOR.getEnvPrefix()).isEqualTo("FLOCI_OCI_");
-        assertThat(FlociOciContainer.DESCRIPTOR.getHealthPath()).isEqualTo("/_floci-oci/health");
-        assertThat(FlociOciContainer.DESCRIPTOR.getResetPath()).isEqualTo("/_floci-oci/state/reset");
+        assertThat(FlociOciContainer.DESCRIPTOR.getControlPlanePaths()).isEqualTo(ControlPlanePaths.CONTRACT);
+        assertThat(FlociOciContainer.DESCRIPTOR.getLegacyControlPlanePaths().getHealthPath()).isEqualTo("/_floci-oci/health");
+        assertThat(FlociOciContainer.DESCRIPTOR.getLegacyControlPlanePaths().getInitPath()).contains("/_floci-oci/init");
+        assertThat(FlociOciContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_floci-oci/state/reset");
+        assertThat(FlociOciContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).isEmpty();
         assertThat(FlociOciContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_FLOCI_OCI__LEVEL");
         assertThat(FlociOciContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_OCI_SERVICES_DOCKER_NETWORK");
         assertThat(FlociOciContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE");

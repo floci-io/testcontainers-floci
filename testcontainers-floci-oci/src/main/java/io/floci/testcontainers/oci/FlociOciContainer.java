@@ -2,10 +2,11 @@ package io.floci.testcontainers.oci;
 
 import io.floci.testcontainers.core.AbstractFlociContainer;
 import io.floci.testcontainers.core.CloudDescriptor;
+import io.floci.testcontainers.core.ControlPlane;
+import io.floci.testcontainers.core.ControlPlanePaths;
 import io.floci.testcontainers.oci.config.AuthConfig;
 import io.floci.testcontainers.oci.config.TlsConfig;
 import io.floci.testcontainers.oci.config.services.*;
-import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
@@ -59,14 +60,21 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     /**
      * Description of the Floci OCI emulator. Every container starts with {@code FLOCI_OCI_TLS_HTTPS_PORT=0}, so no
      * extra HTTPS listener is bound on 443.
+     *
+     * <p>Its control plane is the {@code /_floci} contract. Images before 0.7.0 serve health, init and reset under
+     * {@code /_floci-oci} instead and have no TLS certificate endpoint; the container detects them by the {@code 404}
+     * on {@code /_floci/health} and uses those paths.
      */
     public static final CloudDescriptor DESCRIPTOR = CloudDescriptor.builder()
             .name("oci")
             .image(DEFAULT_IMAGE_NAME.getUnversionedPart())
             .port(PORT)
             .envPrefix("FLOCI_OCI_")
-            .healthPath("/_floci-oci/health")
-            .resetPath("/_floci-oci/state/reset")
+            .legacyControlPlanePaths(ControlPlanePaths.builder()
+                    .health("/_floci-oci/health")
+                    .init("/_floci-oci/init")
+                    .reset("/_floci-oci/state/reset")
+                    .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_OCI__LEVEL")
             .networkEnvVar("FLOCI_OCI_SERVICES_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE")
@@ -74,7 +82,6 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
             .defaultEnv("FLOCI_OCI_TLS_HTTPS_PORT", "0")
             .build();
 
-    private static final String INIT_PATH = "/_floci-oci/init";
     private static final Pattern READY_PATTERN = Pattern.compile("\"ready\"\\s*:\\s*true");
     private static final String NOT_AUTHENTICATED_CODE = "\"NotAuthenticated\"";
     private static final String SELF_SIGNED_CERT_PATH = "/app/data/tls/floci-selfsigned.crt";
@@ -135,14 +142,12 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
         super(dockerImageName, DESCRIPTOR);
 
         // In addition to the health check, wait for the startup hooks:
-        // /_floci-oci/init reports "ready": true once all startup hooks have completed. While signatures are
-        // required (AuthConfig#requireSignature), Floci OCI also rejects unsigned requests to its own
-        // /_floci-oci endpoints with 401 NotAuthenticated, which is then the best readiness signal available.
-        waitingFor(Wait.forHttp(INIT_PATH)
-                .forPort(PORT)
-                .forStatusCodeMatching(status -> status == 200 || status == 401)
-                .forResponsePredicate(body -> READY_PATTERN.matcher(body).find()
-                        || body.contains(NOT_AUTHENTICATED_CODE))
+        // /_floci/init reports "ready": true once all startup hooks have completed. While signatures are
+        // required (AuthConfig#requireSignature), older Floci OCI images also reject unsigned requests to their own
+        // control-plane endpoints with 401 NotAuthenticated, which is then the best readiness signal available.
+        waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.init(response ->
+                        (response.statusCode() == 200 && READY_PATTERN.matcher(response.body()).find())
+                                || (response.statusCode() == 401 && response.body().contains(NOT_AUTHENTICATED_CODE))))
                 .withStartupTimeout(Duration.ofSeconds(60)));
 
         withRegion(DEFAULT_REGION);
@@ -173,20 +178,26 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     }
 
     /**
-     * Reads the PEM-encoded certificate Floci OCI serves HTTPS with from the running container: either the one
-     * configured via {@link TlsConfig.Builder#certPath(String)}, or the auto-generated self-signed one. Import it
-     * into the trust store of HTTPS clients.
+     * Fetches the PEM-encoded certificate Floci OCI serves HTTPS with (either the one configured via
+     * {@link TlsConfig.Builder#certPath(String)}, or the auto-generated self-signed one) from
+     * {@code GET /_floci/tls-cert}. Images before 0.7.0 have no such endpoint; there the certificate file is copied
+     * out of the container instead. Import it into the trust store of HTTPS clients.
+     *
+     * <p>TLS counts as enabled when the container's environment sets {@code FLOCI_OCI_TLS_ENABLED=true}, which
+     * {@link #withTlsConfig(Consumer)} does; setting it via {@link #withEnv(String, String)} works too.
      *
      * @return the PEM-encoded TLS certificate
      * @throws IllegalStateException if TLS is not enabled
      */
     public String getTlsCertificate() {
-        if (!tlsConfig.isEnabled()) {
+        if (!isTlsEnabled()) {
             throw new IllegalStateException("TLS is not enabled, see withTlsConfig(...)");
         }
 
-        String certPath = tlsConfig.getCertPath().orElse(SELF_SIGNED_CERT_PATH);
-        return copyFileFromContainer(certPath, in -> new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        return getControlPlane().tlsCertificate().orElseGet(() -> {
+            String certPath = getEnvMap().getOrDefault("FLOCI_OCI_TLS_CERT_PATH", SELF_SIGNED_CERT_PATH);
+            return copyFileFromContainer(certPath, in -> new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        });
     }
 
     /**

@@ -6,8 +6,14 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Immutable description of one Floci emulator: its image, port, paths and the names of the environment variables
- * the provider-independent {@link AbstractFlociContainer} needs to configure it.
+ * Immutable description of one Floci emulator: its image, port, control-plane paths and the names of the
+ * environment variables the provider-independent {@link AbstractFlociContainer} needs to configure it.
+ *
+ * <p>The control-plane paths default to the contract every Floci emulator serves under {@code /_floci}
+ * ({@link ControlPlanePaths#CONTRACT}). Images released before that contract served some endpoints elsewhere; a
+ * descriptor records those as its {@linkplain #getLegacyControlPlanePaths() legacy paths}, which a container uses
+ * only once it has detected such an image (see {@link ControlPlane}). The legacy paths are the one place to delete
+ * when the oldest supported image serves the contract.
  *
  * <p>Each container class exposes its descriptor as {@code public static final CloudDescriptor DESCRIPTOR} and passes
  * it to {@link AbstractFlociContainer#AbstractFlociContainer(org.testcontainers.utility.DockerImageName, CloudDescriptor)}.
@@ -18,8 +24,11 @@ import java.util.Objects;
  *     .image("floci/floci-az")
  *     .port(4577)
  *     .envPrefix("FLOCI_AZ_")
- *     .healthPath("/_floci/health")
- *     .resetPath("/_admin/reset")
+ *     .legacyControlPlanePaths(ControlPlanePaths.builder()
+ *         .health("/_floci/health")
+ *         .reset("/_admin/reset")
+ *         .tlsCert("/_floci/tls-cert")
+ *         .build())
  *     .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_AZ__LEVEL")
  *     .networkEnvVar("FLOCI_AZ_SERVICES_DOCKER_NETWORK")
  *     .resourceNamespaceEnvVar("FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE")
@@ -34,8 +43,8 @@ public final class CloudDescriptor {
     private final String image;
     private final int port;
     private final String envPrefix;
-    private final String healthPath;
-    private final String resetPath;
+    private final ControlPlanePaths controlPlanePaths;
+    private final ControlPlanePaths legacyControlPlanePaths;
     private final String logLevelEnvVar;
     private final String networkEnvVar;
     private final String resourceNamespaceEnvVar;
@@ -50,8 +59,15 @@ public final class CloudDescriptor {
         }
         this.port = builder.port;
         this.envPrefix = Objects.requireNonNull(builder.envPrefix, "envPrefix");
-        this.healthPath = Objects.requireNonNull(builder.healthPath, "healthPath");
-        this.resetPath = Objects.requireNonNull(builder.resetPath, "resetPath");
+        this.controlPlanePaths = ControlPlanePaths.builder()
+                .health(Objects.requireNonNull(builder.healthPath, "healthPath"))
+                .init(Objects.requireNonNull(builder.initPath, "initPath"))
+                .reset(Objects.requireNonNull(builder.resetPath, "resetPath"))
+                .tlsCert(Objects.requireNonNull(builder.tlsCertPath, "tlsCertPath"))
+                .build();
+        this.legacyControlPlanePaths = builder.legacyControlPlanePaths != null
+                ? builder.legacyControlPlanePaths
+                : controlPlanePaths;
         this.logLevelEnvVar = Objects.requireNonNull(builder.logLevelEnvVar, "logLevelEnvVar");
         this.networkEnvVar = Objects.requireNonNull(builder.networkEnvVar, "networkEnvVar");
         this.resourceNamespaceEnvVar = Objects.requireNonNull(builder.resourceNamespaceEnvVar, "resourceNamespaceEnvVar");
@@ -106,21 +122,63 @@ public final class CloudDescriptor {
     }
 
     /**
-     * Returns the HTTP path that answers {@code 200} once the emulator is up (e.g. {@code /_floci/health}).
+     * Returns the contract HTTP path that answers {@code 200} once the emulator is up (default
+     * {@code /_floci/health}).
      *
      * @return the health path
      */
     public String getHealthPath() {
-        return healthPath;
+        return controlPlanePaths.getHealthPath();
     }
 
     /**
-     * Returns the HTTP path that resets the emulator's state on {@code POST} (e.g. {@code /_floci/state/reset}).
+     * Returns the contract HTTP path that reports whether the emulator's startup hooks have run (default
+     * {@code /_floci/init}).
+     *
+     * @return the init path
+     */
+    public String getInitPath() {
+        return controlPlanePaths.getInitPath().orElseThrow();
+    }
+
+    /**
+     * Returns the contract HTTP path that resets the emulator's state on {@code POST} (default
+     * {@code /_floci/state/reset}).
      *
      * @return the reset path
      */
     public String getResetPath() {
-        return resetPath;
+        return controlPlanePaths.getResetPath().orElseThrow();
+    }
+
+    /**
+     * Returns the contract HTTP path that serves the PEM certificate HTTPS clients have to trust (default
+     * {@code /_floci/tls-cert}).
+     *
+     * @return the TLS certificate path
+     */
+    public String getTlsCertPath() {
+        return controlPlanePaths.getTlsCertPath().orElseThrow();
+    }
+
+    /**
+     * Returns the contract control-plane paths: health, init, reset and TLS certificate.
+     *
+     * @return the contract paths
+     */
+    public ControlPlanePaths getControlPlanePaths() {
+        return controlPlanePaths;
+    }
+
+    /**
+     * Returns the control-plane paths of images released before the {@code /_floci} contract, used only after such
+     * an image has been detected (its contract health path answers {@code 404}). Equal to
+     * {@link #getControlPlanePaths()} when the cloud declares none.
+     *
+     * @return the legacy paths
+     */
+    public ControlPlanePaths getLegacyControlPlanePaths() {
+        return legacyControlPlanePaths;
     }
 
     /**
@@ -177,7 +235,8 @@ public final class CloudDescriptor {
     }
 
     /**
-     * Builder for {@link CloudDescriptor}. All properties except {@link #defaultEnv(String, String)} are required.
+     * Builder for {@link CloudDescriptor}. The control-plane paths default to {@link ControlPlanePaths#CONTRACT}
+     * and the legacy paths and {@link #defaultEnv(String, String)} are optional; every other property is required.
      */
     public static final class Builder {
 
@@ -185,8 +244,11 @@ public final class CloudDescriptor {
         private String image;
         private int port;
         private String envPrefix;
-        private String healthPath;
-        private String resetPath;
+        private String healthPath = ControlPlanePaths.CONTRACT.getHealthPath();
+        private String initPath = ControlPlanePaths.CONTRACT.getInitPath().orElseThrow();
+        private String resetPath = ControlPlanePaths.CONTRACT.getResetPath().orElseThrow();
+        private String tlsCertPath = ControlPlanePaths.CONTRACT.getTlsCertPath().orElseThrow();
+        private ControlPlanePaths legacyControlPlanePaths;
         private String logLevelEnvVar;
         private String networkEnvVar;
         private String resourceNamespaceEnvVar;
@@ -242,7 +304,8 @@ public final class CloudDescriptor {
         }
 
         /**
-         * Sets the HTTP path that answers {@code 200} once the emulator is up.
+         * Overrides the contract HTTP path that answers {@code 200} once the emulator is up (default
+         * {@code /_floci/health}).
          *
          * @param healthPath the health path
          * @return this builder
@@ -253,13 +316,49 @@ public final class CloudDescriptor {
         }
 
         /**
-         * Sets the HTTP path that resets the emulator's state on {@code POST}.
+         * Overrides the contract HTTP path that reports whether the startup hooks have run (default
+         * {@code /_floci/init}).
+         *
+         * @param initPath the init path
+         * @return this builder
+         */
+        public Builder initPath(String initPath) {
+            this.initPath = initPath;
+            return this;
+        }
+
+        /**
+         * Overrides the contract HTTP path that resets the emulator's state on {@code POST} (default
+         * {@code /_floci/state/reset}).
          *
          * @param resetPath the reset path
          * @return this builder
          */
         public Builder resetPath(String resetPath) {
             this.resetPath = resetPath;
+            return this;
+        }
+
+        /**
+         * Overrides the contract HTTP path that serves the TLS certificate (default {@code /_floci/tls-cert}).
+         *
+         * @param tlsCertPath the TLS certificate path
+         * @return this builder
+         */
+        public Builder tlsCertPath(String tlsCertPath) {
+            this.tlsCertPath = tlsCertPath;
+            return this;
+        }
+
+        /**
+         * Sets the control-plane paths of images released before the {@code /_floci} contract. Leave unset when
+         * every supported image serves the contract.
+         *
+         * @param legacyControlPlanePaths the legacy paths
+         * @return this builder
+         */
+        public Builder legacyControlPlanePaths(ControlPlanePaths legacyControlPlanePaths) {
+            this.legacyControlPlanePaths = legacyControlPlanePaths;
             return this;
         }
 

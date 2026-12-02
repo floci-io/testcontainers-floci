@@ -549,7 +549,7 @@ Floci OCI reaches the Fn server by its container name, so real (non-mocked) func
 #### HTTPS
 
 Enable TLS to serve HTTPS (HTTP keeps working on the same port). `getEndpoint()` then returns an `https://` URL, and
-clients have to trust the self-signed certificate, which `getTlsCertificate()` reads from the container:
+clients have to trust the self-signed certificate, which `getTlsCertificate()` returns:
 
 ```java
 FlociOciContainer floci = new FlociOciContainer().withTlsConfig(c -> c.enabled(true));
@@ -579,6 +579,7 @@ without a structurally valid OCI signature with `401`; the signature is still ne
 | `getLogLevel()`                | Configured log level                                              | `WARN`         |
 | `getDedicatedNetworkName()`    | Name of the dedicated Docker network, or `null` if not configured | `null`         |
 | `getTlsConfig()`               | Current TLS configuration                                         | —              |
+| `getTlsCertificate()`          | PEM certificate to trust for HTTPS (requires TLS to be enabled)   | —              |
 | `getStorageConfig()`           | Current storage configuration                                     | —              |
 | `getSecurityConfig()`          | Current security configuration                                    | —              |
 | `getProtocolsConfig()`         | Current protocols configuration                                   | —              |
@@ -623,7 +624,7 @@ without a structurally valid OCI signature with `401`; the signature is still ne
 | Method                      | Description                                                                        | Default                                                                        |
 |-----------------------------|------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
 | `getEndpoint()`             | Endpoint URL (e.g. `http://localhost:32781`); `https://` while TLS is enabled      | —                                                                              |
-| `getTlsCertificate()`       | PEM certificate served for HTTPS, copied from the container (requires TLS enabled) | —                                                                              |
+| `getTlsCertificate()`       | PEM certificate served for HTTPS (requires TLS to be enabled)                      | —                                                                              |
 | `getRegion()`               | Default region                                                                     | `us-ashburn-1`                                                                 |
 | `getRealm()`                | Realm used in minted OCIDs                                                         | `oc1`                                                                          |
 | `getTenancyId()`            | OCID of the tenancy used for unsigned requests                                     | `ocid1.tenancy.oc1..flocilocaltenancy0000000000000000000000000000000000000000` |
@@ -631,6 +632,25 @@ without a structurally valid OCI signature with `401`; the signature is still ne
 | `getLogLevel()`             | Configured log level                                                               | `WARN`                                                                         |
 | `getDedicatedNetworkName()` | Name of the dedicated Docker network, or `null` if not configured                  | `null`                                                                         |
 | `get*Config()`              | Current configuration of a service or of TLS/auth                                  | —                                                                              |
+
+### Control plane
+
+Every container talks to its emulator's control plane under `/_floci`, the same paths on all four clouds:
+
+| Purpose              | Contract path              | Used by                                             | Legacy fallback (images before the contract)                                          |
+|----------------------|----------------------------|-----------------------------------------------------|---------------------------------------------------------------------------------------|
+| Health / readiness   | `GET /_floci/health`       | the start-up wait (Azure, GCP)                      | GCP `/_floci-gcp/health`, OCI `/_floci-oci/health`; AWS and Azure use the same path   |
+| Hook-aware readiness | `GET /_floci/init`         | the start-up wait (AWS, OCI), until `"ready": true` | GCP `/_floci-gcp/init`, OCI `/_floci-oci/init`; older Azure has none (health is used) |
+| State reset          | `POST /_floci/state/reset` | `reset()`; any `2xx` counts                         | Azure `/_admin/reset` (`204`), GCP `/_floci-gcp/state/reset`, OCI `/_floci-oci/state/reset` |
+| TLS certificate      | `GET /_floci/tls-cert`     | `getTlsCertificate()`                               | AWS `/_floci/ca.pem`, GCP `/_floci-gcp/tls-cert`; OCI none (copied from the container) |
+
+The contract ships in Floci 2.6.0, Floci Azure 0.18.0, Floci GCP 0.14.0 and Floci OCI 0.7.0. Older images keep
+working: a `404` on `/_floci/health` marks an image as pre-contract, and the container then uses the legacy paths
+until it stops. AWS and Azure images serve `/_floci/health` either way, so for them each path with a different
+legacy entry (Azure reset, AWS TLS certificate) decides on its first call: a `404` is retried on the legacy path, which
+is kept for the container's life if it answers. `getControlPlane().getMode()` reports what was detected (`CONTRACT`,
+`LEGACY` or `UNDETECTED`). A container that finds another cloud's emulator on its port fails with, e.g.,
+`port 4566 answered as floci-az, expected floci (aws)`.
 
 ## Docker image tags
 
@@ -660,7 +680,9 @@ mvn -B verify -pl testcontainers-floci-gcp -am # one cloud, as CI does
 ```
 
 Integration tests are tagged `integration` and run by Failsafe against the emulator images pinned in
-`.github/docker-images.txt`; add `-Dfloci.test-image.tag=nightly` to run them against another tag.
+`.github/docker-images.txt`; add `-Dfloci.test-image.tag=nightly` to run them against another tag. That file has two
+sets: `[contract]`, which the whole suite runs on, and `[pre-contract]`, which only each module's
+`ControlPlaneFallbackTest` runs on to keep the legacy control-plane fallback covered.
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the project layout, the branching model, and how to add a service.
 
 ## Other languages
