@@ -703,6 +703,14 @@ class FlociContainerServicesConfigTest {
     }
 
     @Test
+    void shouldWireEmrContainersConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withEmrContainersConfig(cfg -> cfg.jobRunDurationSeconds(5)),
+                c -> c.getEmrContainersConfig().getJobRunDurationSeconds(), 5,
+                "FLOCI_SERVICES_EMRCONTAINERS_JOB_RUN_DURATION_SECONDS", "5");
+    }
+
+    @Test
     void shouldWireFisConfigIntoContainer() {
         assertConfigWired(
                 c -> c.withFisConfig(cfg -> cfg.enabled(false)),
