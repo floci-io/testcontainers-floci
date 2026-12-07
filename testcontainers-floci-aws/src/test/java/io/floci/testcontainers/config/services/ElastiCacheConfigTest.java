@@ -18,6 +18,8 @@ class ElastiCacheConfigTest {
         assertThat(config.getProxyPortsCount()).isEqualTo(10);
         assertThat(config.getDefaultImage()).isEqualTo("valkey/valkey:8");
         assertThat(config.getDefaultMemcachedImage()).isEqualTo("memcached:1.6");
+        assertThat(config.isShellLessBackend()).isFalse();
+        assertThat(config.getShellLessBackendDbfilename()).isEqualTo("dump.rdb");
         assertThat(config.getDockerNetwork()).isNull();
         assertThat(config.getClusterAnnounceHostname()).isEmpty();
     }
@@ -29,6 +31,8 @@ class ElastiCacheConfigTest {
                 .proxyPortRange(7000, 50)
                 .defaultImage("redis:7")
                 .defaultMemcachedImage("memcached:1.7")
+                .shellLessBackend(true)
+                .shellLessBackendDbfilename("valkey.rdb")
                 .dockerNetwork("my-cache-network")
                 .clusterAnnounceHostname("cache.example.com")
                 .build();
@@ -38,6 +42,8 @@ class ElastiCacheConfigTest {
         assertThat(config.getProxyPortsCount()).isEqualTo(50);
         assertThat(config.getDefaultImage()).isEqualTo("redis:7");
         assertThat(config.getDefaultMemcachedImage()).isEqualTo("memcached:1.7");
+        assertThat(config.isShellLessBackend()).isTrue();
+        assertThat(config.getShellLessBackendDbfilename()).isEqualTo("valkey.rdb");
         assertThat(config.getDockerNetwork()).isEqualTo("my-cache-network");
         assertThat(config.getClusterAnnounceHostname()).contains("cache.example.com");
     }
@@ -53,6 +59,8 @@ class ElastiCacheConfigTest {
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_PROXY_MAX_PORT", "6388")
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_DEFAULT_IMAGE", "valkey/valkey:8")
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_DEFAULT_MEMCACHED_IMAGE", "memcached:1.6")
+                .containsEntry("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND", "false")
+                .containsEntry("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME", "dump.rdb")
                 .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_DOCKER_NETWORK")
                 .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_CLUSTER_ANNOUNCE_HOSTNAME");
     }
@@ -65,6 +73,8 @@ class ElastiCacheConfigTest {
                 .proxyPortRange(7000, 50)
                 .defaultImage("redis:7")
                 .defaultMemcachedImage("memcached:1.7")
+                .shellLessBackend(true)
+                .shellLessBackendDbfilename("valkey.rdb")
                 .dockerNetwork("my-cache-network")
                 .clusterAnnounceHostname("cache.example.com")
                 .build()
@@ -76,6 +86,8 @@ class ElastiCacheConfigTest {
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_PROXY_MAX_PORT", "7049")
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_DEFAULT_IMAGE", "redis:7")
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_DEFAULT_MEMCACHED_IMAGE", "memcached:1.7")
+                .containsEntry("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND", "true")
+                .containsEntry("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME", "valkey.rdb")
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_DOCKER_NETWORK", "my-cache-network")
                 .containsEntry("FLOCI_SERVICES_ELASTICACHE_CLUSTER_ANNOUNCE_HOSTNAME", "cache.example.com");
     }
@@ -85,7 +97,16 @@ class ElastiCacheConfigTest {
         GenericContainer<?> container = genericContainer();
         ElastiCacheConfig.builder().enabled(false).build().applyEnvVarsToContainer(container);
 
-        assertThat(container.getEnvMap()).containsEntry("FLOCI_SERVICES_ELASTICACHE_ENABLED", "false");
+        assertThat(container.getEnvMap())
+                .containsEntry("FLOCI_SERVICES_ELASTICACHE_ENABLED", "false")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_PROXY_BASE_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_PROXY_MAX_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_DEFAULT_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_DEFAULT_MEMCACHED_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_DOCKER_NETWORK")
+                .doesNotContainKey("FLOCI_SERVICES_ELASTICACHE_CLUSTER_ANNOUNCE_HOSTNAME");
     }
 
     @Test
@@ -106,6 +127,8 @@ class ElastiCacheConfigTest {
                 .proxyPortRange(7379, 5)
                 .defaultImage("test-image")
                 .defaultMemcachedImage("test-memcached")
+                .shellLessBackend(true)
+                .shellLessBackendDbfilename("valkey.rdb")
                 .dockerNetwork("test-network")
                 .clusterAnnounceHostname("test-announce-host")
                 .build();
@@ -115,6 +138,8 @@ class ElastiCacheConfigTest {
         assertThat(copy.getProxyPortsCount()).isEqualTo(5);
         assertThat(copy.getDefaultImage()).isEqualTo("test-image");
         assertThat(copy.getDefaultMemcachedImage()).isEqualTo("test-memcached");
+        assertThat(copy.isShellLessBackend()).isTrue();
+        assertThat(copy.getShellLessBackendDbfilename()).isEqualTo("valkey.rdb");
         assertThat(copy.getDockerNetwork()).isEqualTo("test-network");
         assertThat(copy.getClusterAnnounceHostname()).contains("test-announce-host");
     }
