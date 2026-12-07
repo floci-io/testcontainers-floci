@@ -209,6 +209,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_DNS_ENABLED", "false");
     }
 
+    @Test
+    void shouldWireNetworkingConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withNetworkingConfig(cfg -> cfg.enabled(false)),
+                c -> c.getNetworkingConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_NETWORKING_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test

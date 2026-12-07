@@ -75,6 +75,7 @@ class ContainerLifecycleTest {
         try (FlociOciContainer container = new FlociOciContainer(IMAGE)
                 .withDedicatedNetwork()
                 .disableAllServices()
+                .withNetworkingConfig(c -> c.enabled(true))
                 .withFunctionsConfig(c -> c.enabled(true))) {
             container.start();
             namespace = container.getResourceNamespace();

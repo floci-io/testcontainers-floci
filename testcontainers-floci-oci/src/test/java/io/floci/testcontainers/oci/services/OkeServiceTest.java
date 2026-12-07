@@ -32,6 +32,7 @@ class OkeServiceTest extends AbstractServiceTest {
     void shouldCreateMockedClusterWithKubeconfig() throws Exception {
         try (FlociOciContainer mocked = new FlociOciContainer(IMAGE)
                 .disableAllServices()
+                .withNetworkingConfig(c -> c.enabled(true))
                 .withOkeConfig(c -> c.enabled(true).mock(true).kubeconfigAuth(OkeConfig.KubeconfigAuth.TOKEN));
              ContainerEngineClient oke = startAndCreateClient(mocked)) {
             String clusterId = createCluster(oke, mocked, "mocked-cluster");
@@ -58,6 +59,7 @@ class OkeServiceTest extends AbstractServiceTest {
         try (FlociOciContainer k3s = new FlociOciContainer(IMAGE)
                 .withDedicatedNetwork()
                 .disableAllServices()
+                .withNetworkingConfig(c -> c.enabled(true))
                 .withOkeConfig(c -> c.enabled(true).readyTimeoutSeconds(120));
              ContainerEngineClient oke = startAndCreateClient(k3s)) {
             String clusterId = createCluster(oke, k3s, "k3s-cluster");

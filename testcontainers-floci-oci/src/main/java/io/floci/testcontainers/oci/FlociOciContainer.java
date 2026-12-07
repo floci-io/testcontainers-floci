@@ -128,6 +128,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<LoggingConfig> loggingConfig = registerServiceConfig(LoggingConfig.builder().build());
     private final ServiceConfigRef<NosqlConfig> nosqlConfig = registerServiceConfig(NosqlConfig.builder().build());
     private final ServiceConfigRef<DnsConfig> dnsConfig = registerServiceConfig(DnsConfig.builder().build());
+    private final ServiceConfigRef<NetworkingConfig> networkingConfig = registerServiceConfig(NetworkingConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -899,5 +900,31 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withDnsConfig(Consumer<DnsConfig.Builder> configurer) {
         return updateServiceConfig(dnsConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Networking configuration.
+     *
+     * @return the OCI Networking configuration
+     */
+    public NetworkingConfig getNetworkingConfig() {
+        return networkingConfig.get();
+    }
+
+    /**
+     * Configures OCI Networking (Core VCNs, subnets, gateways, route tables, security lists, NSGs and DHCP
+     * options). OKE, Functions, the database services and others reject VCN and subnet OCIDs that do not exist, so
+     * keep it enabled while using them.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withNetworkingConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link NetworkingConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withNetworkingConfig(Consumer<NetworkingConfig.Builder> configurer) {
+        return updateServiceConfig(networkingConfig, configurer);
     }
 }

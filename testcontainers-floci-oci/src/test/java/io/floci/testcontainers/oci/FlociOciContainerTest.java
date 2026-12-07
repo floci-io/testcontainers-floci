@@ -100,7 +100,8 @@ class FlociOciContainerTest {
                     container.getMonitoringConfig(),
                     container.getLoggingConfig(),
                     container.getNosqlConfig(),
-                    container.getDnsConfig()
+                    container.getDnsConfig(),
+                    container.getNetworkingConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }

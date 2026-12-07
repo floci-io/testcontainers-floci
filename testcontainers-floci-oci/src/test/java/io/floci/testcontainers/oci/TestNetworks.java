@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * Creates a VCN and a subnet in a Floci OCI container, for the resources that reference one (OKE clusters, Functions
  * applications, PostgreSQL DB systems, …): since 0.8.0 Floci OCI rejects network OCIDs that do not exist. The
- * networks are not deleted; they go away with the container.
+ * container needs the Networking service enabled. The networks are not deleted; they go away with the container.
  */
 public final class TestNetworks {
 
