@@ -43,7 +43,7 @@ class FlociOciContainerDescriptorTest {
                     .filteredOn(AbstractServiceConfig::requiresDockerSocket)
                     .map(config -> config.getClass().getSimpleName())
                     .containsExactlyInAnyOrder(
-                            "StreamingConfig", "FunctionsConfig", "OkeConfig", "PsqlConfig", "MysqlConfig", "DatabaseConfig");
+                            "StreamingConfig", "FunctionsConfig", "OkeConfig", "PsqlConfig", "MysqlConfig", "DatabaseConfig", "RedisConfig");
         }
     }
 

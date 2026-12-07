@@ -121,6 +121,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<PsqlConfig> psqlConfig = registerServiceConfig(PsqlConfig.builder().build());
     private final ServiceConfigRef<MysqlConfig> mysqlConfig = registerServiceConfig(MysqlConfig.builder().build());
     private final ServiceConfigRef<DatabaseConfig> databaseConfig = registerServiceConfig(DatabaseConfig.builder().build());
+    private final ServiceConfigRef<RedisConfig> redisConfig = registerServiceConfig(RedisConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -723,5 +724,30 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withDatabaseConfig(Consumer<DatabaseConfig.Builder> configurer) {
         return updateServiceConfig(databaseConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Cache configuration.
+     *
+     * @return the OCI Cache configuration
+     */
+    public RedisConfig getRedisConfig() {
+        return redisConfig.get();
+    }
+
+    /**
+     * Configures OCI Cache (Redis and Valkey), which runs each cluster in a sibling Valkey or Redis container and
+     * therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withRedisConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link RedisConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withRedisConfig(Consumer<RedisConfig.Builder> configurer) {
+        return updateServiceConfig(redisConfig, configurer);
     }
 }

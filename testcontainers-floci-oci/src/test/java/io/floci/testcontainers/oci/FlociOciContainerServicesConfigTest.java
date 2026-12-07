@@ -153,6 +153,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_DATABASE_MOCK", "true");
     }
 
+    @Test
+    void shouldWireRedisConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withRedisConfig(cfg -> cfg.mock(true)),
+                c -> c.getRedisConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_REDIS_MOCK", "true");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
