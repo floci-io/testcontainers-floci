@@ -30,8 +30,8 @@ import java.util.regex.Pattern;
  *
  * <p>Starts a Floci OCI container that exposes all emulated OCI services on a single HTTP endpoint.
  * Use {@link #getEndpoint()} as the endpoint of OCI SDK clients, together with {@link #getRegion()}.
- * Floci OCI parses, but never verifies, request signatures, so an authentication provider with any
- * locally generated RSA key works.
+ * By default Floci OCI parses, but does not verify, request signatures, so an authentication provider with any
+ * locally generated RSA key works (see {@link AuthConfig.Builder#signatureVerification(AuthConfig.SignatureVerification)}).
  *
  * <p>Container-based services (Functions, OKE and Database with PostgreSQL) require access to the Docker daemon. This module automatically
  * mounts the Docker socket only when at least one currently enabled service actually needs it. Use
@@ -317,8 +317,10 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      * Returns an OCI configuration file profile (user, tenancy, fingerprint, key file, region) for signing requests
      * to this container, which the OCI SDKs' file-based authentication can load (see {@link OciConfigProfile}).
      *
-     * <p>Floci OCI parses, but never verifies, request signatures, so the profile signs with a throwaway RSA key that
-     * is generated once per container and stored in a temporary PEM file deleted when the JVM exits. The tenancy and
+     * <p>By default Floci OCI parses, but does not verify, request signatures, so the profile signs with a throwaway
+     * RSA key that is generated once per container and stored in a temporary PEM file deleted when the JVM exits.
+     * With signature verification turned on, copy {@link OciConfigProfile#getKeyFile()} into the container and list
+     * it in {@link AuthConfig.Builder#trustedPublicKeys(java.util.List)}, so its signatures verify. The tenancy and
      * region are the container's current {@link #getTenancyId()} and {@link #getRegion()}. The container does not
      * have to be running.
      *

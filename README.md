@@ -536,7 +536,7 @@ String endpoint = floci.getHttpsEndpoint();
 | `withDedicatedNetwork()`    | Creates a dedicated Docker network shared by Floci OCI and the containers it spawns                 |
 | `withDockerSocket(boolean)` | Overrides whether the host Docker socket is mounted, bypassing auto-detection                       |
 | `withTlsConfig(...)`        | Configures TLS/HTTPS (self-signed by default; optionally provide cert/key paths)                    |
-| `withAuthConfig(...)`       | Configures authentication, i.e. whether requests have to be signed                                  |
+| `withAuthConfig(...)`       | Configures authentication, i.e. whether requests have to be signed and how signatures are verified  |
 | `with*Config(...)`          | Configures service-specific settings, e.g. `withFunctionsConfig(c -> c.mock(true))`                 |
 
 Functions (Fn server), OKE (k3s) and Database with PostgreSQL (one PostgreSQL container per DB system) mount the host
@@ -568,7 +568,19 @@ String certificatePem = floci.getTlsCertificate();      // add it to the trust s
 #### Authentication
 
 By default Floci OCI accepts unsigned requests. `withAuthConfig(c -> c.requireSignature(true))` rejects requests
-without a structurally valid OCI signature with `401`; the signature is still never verified.
+without a structurally valid OCI signature with `401`. The signature itself is only verified with
+`signatureVerification(KNOWN_KEYS)` (uploaded API keys and security tokens must verify, unknown keys pass) or
+`signatureVerification(STRICT)` (unknown keys are rejected too). In strict mode, trust the key of `getConfigProfile()`
+up front:
+
+```java
+FlociOciContainer floci = new FlociOciContainer();
+OciConfigProfile profile = floci.getConfigProfile();
+floci.withCopyFileToContainer(MountableFile.forHostPath(profile.getKeyFile(), 0644), "/keys/test.pem")
+        .withAuthConfig(c -> c
+                .signatureVerification(AuthConfig.SignatureVerification.STRICT)
+                .trustedPublicKeys(List.of("/keys/test.pem")));
+```
 
 
 ## Container options
