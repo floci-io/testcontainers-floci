@@ -60,9 +60,9 @@ class FlociOciContainerServicesConfigTest {
     @Test
     void shouldWireObjectStorageConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withObjectStorageConfig(cfg -> cfg.enabled(false)),
-                c -> c.getObjectStorageConfig().isEnabled(), false,
-                "FLOCI_OCI_SERVICES_OBJECTSTORAGE_ENABLED", "false");
+                c -> c.withObjectStorageConfig(cfg -> cfg.lifecycleSweepIntervalSeconds(5)),
+                c -> c.getObjectStorageConfig().getLifecycleSweepIntervalSeconds(), 5L,
+                "FLOCI_OCI_SERVICES_OBJECTSTORAGE_LIFECYCLE_SWEEP_INTERVAL_SECONDS", "5");
     }
 
     @Test
