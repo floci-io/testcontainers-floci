@@ -109,9 +109,9 @@ class FlociGcpContainerServicesConfigTest {
     @Test
     void shouldWireStsConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withStsConfig(cfg -> cfg.enabled(false)),
-                c -> c.getStsConfig().isEnabled(), false,
-                "FLOCI_GCP_SERVICES_STS_ENABLED", "false");
+                c -> c.withStsConfig(cfg -> cfg.allowPrivateOidcDiscovery(true)),
+                c -> c.getStsConfig().isAllowPrivateOidcDiscovery(), true,
+                "FLOCI_GCP_SERVICES_STS_ALLOW_PRIVATE_OIDC_DISCOVERY", "true");
     }
 
     @Test
