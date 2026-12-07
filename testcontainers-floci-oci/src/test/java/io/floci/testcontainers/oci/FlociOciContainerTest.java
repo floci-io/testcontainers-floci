@@ -94,7 +94,8 @@ class FlociOciContainerTest {
                     container.getPsqlConfig(),
                     container.getMysqlConfig(),
                     container.getDatabaseConfig(),
-                    container.getRedisConfig()
+                    container.getRedisConfig(),
+                    container.getEventsConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }

@@ -161,6 +161,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_REDIS_MOCK", "true");
     }
 
+    @Test
+    void shouldWireEventsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withEventsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getEventsConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_EVENTS_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test

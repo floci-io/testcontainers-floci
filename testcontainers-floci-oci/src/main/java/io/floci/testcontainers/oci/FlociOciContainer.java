@@ -122,6 +122,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<MysqlConfig> mysqlConfig = registerServiceConfig(MysqlConfig.builder().build());
     private final ServiceConfigRef<DatabaseConfig> databaseConfig = registerServiceConfig(DatabaseConfig.builder().build());
     private final ServiceConfigRef<RedisConfig> redisConfig = registerServiceConfig(RedisConfig.builder().build());
+    private final ServiceConfigRef<EventsConfig> eventsConfig = registerServiceConfig(EventsConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -749,5 +750,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withRedisConfig(Consumer<RedisConfig.Builder> configurer) {
         return updateServiceConfig(redisConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Events configuration.
+     *
+     * @return the OCI Events configuration
+     */
+    public EventsConfig getEventsConfig() {
+        return eventsConfig.get();
+    }
+
+    /**
+     * Configures OCI Events.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withEventsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link EventsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withEventsConfig(Consumer<EventsConfig.Builder> configurer) {
+        return updateServiceConfig(eventsConfig, configurer);
     }
 }
