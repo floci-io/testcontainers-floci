@@ -129,6 +129,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<NosqlConfig> nosqlConfig = registerServiceConfig(NosqlConfig.builder().build());
     private final ServiceConfigRef<DnsConfig> dnsConfig = registerServiceConfig(DnsConfig.builder().build());
     private final ServiceConfigRef<NetworkingConfig> networkingConfig = registerServiceConfig(NetworkingConfig.builder().build());
+    private final ServiceConfigRef<ArtifactsConfig> artifactsConfig = registerServiceConfig(ArtifactsConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -926,5 +927,30 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withNetworkingConfig(Consumer<NetworkingConfig.Builder> configurer) {
         return updateServiceConfig(networkingConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Container Registry configuration.
+     *
+     * @return the OCI Container Registry configuration
+     */
+    public ArtifactsConfig getArtifactsConfig() {
+        return artifactsConfig.get();
+    }
+
+    /**
+     * Configures OCI Container Registry (OCIR), whose data plane is backed by a sibling registry container and
+     * therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withArtifactsConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link ArtifactsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withArtifactsConfig(Consumer<ArtifactsConfig.Builder> configurer) {
+        return updateServiceConfig(artifactsConfig, configurer);
     }
 }

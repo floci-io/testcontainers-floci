@@ -543,15 +543,16 @@ The services below start sibling containers, so the host Docker socket is mounte
 is enabled and not `mock`. The sidecar containers publish their ports directly on the Docker host; the port ranges
 default to 10 ports each:
 
-| Service                  | Sidecar containers                     | Port range                                              |
-|--------------------------|----------------------------------------|---------------------------------------------------------|
-| Streaming                | one Redpanda broker per stream pool    | `withStreamingConfig(c -> c.kafkaPortRange(19092, 10))` |
-| Functions                | Fn server                              | `withFunctionsConfig(c -> c.serverPortRange(8085, 10))` |
-| OKE                      | one k3s server per cluster             | `withOkeConfig(c -> c.apiServerPortRange(6443, 10))`    |
-| Database with PostgreSQL | one PostgreSQL server per DB system    | `withPsqlConfig(c -> c.portRange(15432, 10))`           |
-| MySQL HeatWave           | one MySQL server per DB system         | `withMysqlConfig(c -> c.portRange(13306, 10))`          |
-| Autonomous Database      | one ADB Free container per database¹   | `withDatabaseConfig(c -> c.portRange(11522, 10))`       |
-| OCI Cache                | one Valkey or Redis server per cluster | `withRedisConfig(c -> c.portRange(6379, 10))`           |
+| Service                   | Sidecar containers                     | Port range                                                |
+|---------------------------|----------------------------------------|-----------------------------------------------------------|
+| Streaming                 | one Redpanda broker per stream pool    | `withStreamingConfig(c -> c.kafkaPortRange(19092, 10))`   |
+| Functions                 | Fn server                              | `withFunctionsConfig(c -> c.serverPortRange(8085, 10))`   |
+| OKE                       | one k3s server per cluster             | `withOkeConfig(c -> c.apiServerPortRange(6443, 10))`      |
+| Database with PostgreSQL  | one PostgreSQL server per DB system    | `withPsqlConfig(c -> c.portRange(15432, 10))`             |
+| MySQL HeatWave            | one MySQL server per DB system         | `withMysqlConfig(c -> c.portRange(13306, 10))`            |
+| Autonomous Database       | one ADB Free container per database¹   | `withDatabaseConfig(c -> c.portRange(11522, 10))`         |
+| OCI Cache                 | one Valkey or Redis server per cluster | `withRedisConfig(c -> c.portRange(6379, 10))`             |
+| Container Registry (OCIR) | one shared registry (`registry:2`)     | `withArtifactsConfig(c -> c.registryPortRange(5200, 10))` |
 
 To connect to a database from the test, start Floci OCI with `withEnv("FLOCI_OCI_DOCKER_ENDPOINT_MODE", "published")`,
 so endpoints and `GetConnectionDetails` return the published host port instead of the database container's name.

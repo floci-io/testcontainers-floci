@@ -217,6 +217,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_NETWORKING_ENABLED", "false");
     }
 
+    @Test
+    void shouldWireArtifactsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withArtifactsConfig(cfg -> cfg.mock(true)),
+                c -> c.getArtifactsConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_ARTIFACTS_MOCK", "true");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
