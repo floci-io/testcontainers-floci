@@ -169,6 +169,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_EVENTS_ENABLED", "false");
     }
 
+    @Test
+    void shouldWireNotificationsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withNotificationsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getNotificationsConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_NOTIFICATIONS_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
