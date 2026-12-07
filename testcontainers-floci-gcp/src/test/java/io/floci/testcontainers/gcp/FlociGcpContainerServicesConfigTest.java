@@ -181,9 +181,9 @@ class FlociGcpContainerServicesConfigTest {
     @Test
     void shouldWireMonitoringConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withMonitoringConfig(cfg -> cfg.enabled(false)),
-                c -> c.getMonitoringConfig().isEnabled(), false,
-                "FLOCI_GCP_SERVICES_MONITORING_ENABLED", "false");
+                c -> c.withMonitoringConfig(cfg -> cfg.evaluationIntervalSeconds(5)),
+                c -> c.getMonitoringConfig().getEvaluationIntervalSeconds(), 5L,
+                "FLOCI_GCP_SERVICES_MONITORING_EVALUATION_INTERVAL_SECONDS", "5");
     }
 
     @Test
