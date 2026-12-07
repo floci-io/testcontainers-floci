@@ -21,6 +21,13 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
     private static final int DEFAULT_LOCAL_CONNECT_TIMEOUT_SECONDS = 2;
     private static final int DEFAULT_LOCAL_REQUEST_TIMEOUT_SECONDS = 10;
     private static final int DEFAULT_LATEST_RESTORABLE_LAG_SECONDS = 300;
+    private static final int DEFAULT_STREAM_SHARD_COUNT = 1;
+    private static final long DEFAULT_STREAM_SHARD_ROLLOVER_SECONDS = 0L;
+    private static final boolean DEFAULT_STREAM_ITERATOR_EXPIRY_ENABLED = false;
+    private static final boolean DEFAULT_STREAM_RETENTION_ENABLED = false;
+    private static final int DEFAULT_STREAM_MAX_RECORDS = 1000;
+    private static final boolean DEFAULT_TRANSACTION_CONFLICTS_ENABLED = false;
+    private static final boolean DEFAULT_RANDOMIZE_ATTRIBUTE_ORDER = true;
 
     private final int vectorIndexAllocationSeconds;
     private final int vectorIndexBackfillSeconds;
@@ -29,6 +36,13 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
     private final int localConnectTimeoutSeconds;
     private final int localRequestTimeoutSeconds;
     private final int latestRestorableLagSeconds;
+    private final int streamShardCount;
+    private final long streamShardRolloverSeconds;
+    private final boolean streamIteratorExpiryEnabled;
+    private final boolean streamRetentionEnabled;
+    private final int streamMaxRecords;
+    private final boolean transactionConflictsEnabled;
+    private final boolean randomizeAttributeOrder;
 
     private DynamoDbConfig(Builder builder) {
         super(builder);
@@ -39,6 +53,13 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
         this.localConnectTimeoutSeconds = builder.localConnectTimeoutSeconds;
         this.localRequestTimeoutSeconds = builder.localRequestTimeoutSeconds;
         this.latestRestorableLagSeconds = builder.latestRestorableLagSeconds;
+        this.streamShardCount = builder.streamShardCount;
+        this.streamShardRolloverSeconds = builder.streamShardRolloverSeconds;
+        this.streamIteratorExpiryEnabled = builder.streamIteratorExpiryEnabled;
+        this.streamRetentionEnabled = builder.streamRetentionEnabled;
+        this.streamMaxRecords = builder.streamMaxRecords;
+        this.transactionConflictsEnabled = builder.transactionConflictsEnabled;
+        this.randomizeAttributeOrder = builder.randomizeAttributeOrder;
     }
 
     /**
@@ -139,6 +160,69 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
         return latestRestorableLagSeconds;
     }
 
+    /**
+     * Returns the number of open shards in each DynamoDB stream of the native engine.
+     *
+     * @return the number of open shards per stream
+     */
+    public int getStreamShardCount() {
+        return streamShardCount;
+    }
+
+    /**
+     * Returns the seconds a stream shard of the native engine stays open before a child shard takes its keys.
+     *
+     * @return the shard rollover interval in seconds, {@code 0} to keep shards open
+     */
+    public long getStreamShardRolloverSeconds() {
+        return streamShardRolloverSeconds;
+    }
+
+    /**
+     * Returns whether a stream shard iterator expires 15 minutes after it is returned, as on AWS.
+     *
+     * @return {@code true} if shard iterators expire
+     */
+    public boolean isStreamIteratorExpiryEnabled() {
+        return streamIteratorExpiryEnabled;
+    }
+
+    /**
+     * Returns whether stream records, and shards after they close, are kept for 24 hours as on AWS.
+     *
+     * @return {@code true} if the 24-hour stream retention is emulated
+     */
+    public boolean isStreamRetentionEnabled() {
+        return streamRetentionEnabled;
+    }
+
+    /**
+     * Returns the most records a DynamoDB stream of the native engine keeps across its shards.
+     *
+     * @return the maximum number of records kept per stream
+     */
+    public int getStreamMaxRecords() {
+        return streamMaxRecords;
+    }
+
+    /**
+     * Returns whether the transaction conflicts DynamoDB reports under contention are emulated.
+     *
+     * @return {@code true} if transaction conflicts are emulated
+     */
+    public boolean isTransactionConflictsEnabled() {
+        return transactionConflictsEnabled;
+    }
+
+    /**
+     * Returns whether the operations AWS answers in a new attribute order on each call do the same.
+     *
+     * @return {@code true} if attributes and map keys are returned in a random order
+     */
+    public boolean isRandomizeAttributeOrder() {
+        return randomizeAttributeOrder;
+    }
+
     @Override
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_SERVICES_DYNAMODB_ENABLED", String.valueOf(isEnabled()));
@@ -155,6 +239,13 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
             container.withEnv("FLOCI_SERVICES_DYNAMODB_LOCAL_CONNECT_TIMEOUT_SECONDS", String.valueOf(localConnectTimeoutSeconds));
             container.withEnv("FLOCI_SERVICES_DYNAMODB_LOCAL_REQUEST_TIMEOUT_SECONDS", String.valueOf(localRequestTimeoutSeconds));
             container.withEnv("FLOCI_SERVICES_DYNAMODB_LATEST_RESTORABLE_LAG_SECONDS", String.valueOf(latestRestorableLagSeconds));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_STREAM_SHARD_COUNT", String.valueOf(streamShardCount));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_STREAM_SHARD_ROLLOVER_SECONDS", String.valueOf(streamShardRolloverSeconds));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_STREAM_ITERATOR_EXPIRY_ENABLED", String.valueOf(streamIteratorExpiryEnabled));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_STREAM_RETENTION_ENABLED", String.valueOf(streamRetentionEnabled));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_STREAM_MAX_RECORDS", String.valueOf(streamMaxRecords));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_TRANSACTION_CONFLICTS_ENABLED", String.valueOf(transactionConflictsEnabled));
+            container.withEnv("FLOCI_SERVICES_DYNAMODB_RANDOMIZE_ATTRIBUTE_ORDER", String.valueOf(randomizeAttributeOrder));
         }
     }
 
@@ -170,6 +261,13 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
         private int localConnectTimeoutSeconds = DEFAULT_LOCAL_CONNECT_TIMEOUT_SECONDS;
         private int localRequestTimeoutSeconds = DEFAULT_LOCAL_REQUEST_TIMEOUT_SECONDS;
         private int latestRestorableLagSeconds = DEFAULT_LATEST_RESTORABLE_LAG_SECONDS;
+        private int streamShardCount = DEFAULT_STREAM_SHARD_COUNT;
+        private long streamShardRolloverSeconds = DEFAULT_STREAM_SHARD_ROLLOVER_SECONDS;
+        private boolean streamIteratorExpiryEnabled = DEFAULT_STREAM_ITERATOR_EXPIRY_ENABLED;
+        private boolean streamRetentionEnabled = DEFAULT_STREAM_RETENTION_ENABLED;
+        private int streamMaxRecords = DEFAULT_STREAM_MAX_RECORDS;
+        private boolean transactionConflictsEnabled = DEFAULT_TRANSACTION_CONFLICTS_ENABLED;
+        private boolean randomizeAttributeOrder = DEFAULT_RANDOMIZE_ATTRIBUTE_ORDER;
 
         private Builder() {
             // Allow instantiation only via DynamoDbConfig.builder()
@@ -189,6 +287,13 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
             this.localConnectTimeoutSeconds = instance.getLocalConnectTimeoutSeconds();
             this.localRequestTimeoutSeconds = instance.getLocalRequestTimeoutSeconds();
             this.latestRestorableLagSeconds = instance.getLatestRestorableLagSeconds();
+            this.streamShardCount = instance.getStreamShardCount();
+            this.streamShardRolloverSeconds = instance.getStreamShardRolloverSeconds();
+            this.streamIteratorExpiryEnabled = instance.isStreamIteratorExpiryEnabled();
+            this.streamRetentionEnabled = instance.isStreamRetentionEnabled();
+            this.streamMaxRecords = instance.getStreamMaxRecords();
+            this.transactionConflictsEnabled = instance.isTransactionConflictsEnabled();
+            this.randomizeAttributeOrder = instance.isRandomizeAttributeOrder();
         }
 
         /**
@@ -280,6 +385,93 @@ public class DynamoDbConfig extends AbstractServiceConfig<DynamoDbConfig.Builder
          */
         public Builder latestRestorableLagSeconds(int latestRestorableLagSeconds) {
             this.latestRestorableLagSeconds = latestRestorableLagSeconds;
+            return this;
+        }
+
+        /**
+         * Sets the number of open shards in each DynamoDB stream of the native engine. An item's changes always go to
+         * the shard its partition key picks, so they stay in order. AWS gives each table partition a shard of its own.
+         *
+         * @param streamShardCount the number of open shards per stream (default {@value DEFAULT_STREAM_SHARD_COUNT})
+         * @return this builder
+         */
+        public Builder streamShardCount(int streamShardCount) {
+            this.streamShardCount = streamShardCount;
+            return this;
+        }
+
+        /**
+         * Sets the seconds a stream shard of the native engine stays open before it closes and a child shard, which
+         * names it as its parent, takes its keys. {@code 0} keeps shards open until the stream is disabled.
+         *
+         * @param streamShardRolloverSeconds the shard rollover interval in seconds (default {@value DEFAULT_STREAM_SHARD_ROLLOVER_SECONDS})
+         * @return this builder
+         */
+        public Builder streamShardRolloverSeconds(long streamShardRolloverSeconds) {
+            this.streamShardRolloverSeconds = streamShardRolloverSeconds;
+            return this;
+        }
+
+        /**
+         * Sets whether a stream shard iterator expires 15 minutes after it is returned, as AWS does.
+         *
+         * @param streamIteratorExpiryEnabled {@code true} to expire shard iterators (default {@value DEFAULT_STREAM_ITERATOR_EXPIRY_ENABLED})
+         * @return this builder
+         */
+        public Builder streamIteratorExpiryEnabled(boolean streamIteratorExpiryEnabled) {
+            this.streamIteratorExpiryEnabled = streamIteratorExpiryEnabled;
+            return this;
+        }
+
+        /**
+         * Sets whether stream records, and shards after they close, are kept for 24 hours as AWS does, and a shard
+         * iterator for a sequence number the shard no longer holds or never held is refused.
+         *
+         * @param streamRetentionEnabled {@code true} to emulate the 24-hour stream retention (default {@value DEFAULT_STREAM_RETENTION_ENABLED})
+         * @return this builder
+         */
+        public Builder streamRetentionEnabled(boolean streamRetentionEnabled) {
+            this.streamRetentionEnabled = streamRetentionEnabled;
+            return this;
+        }
+
+        /**
+         * Sets the most records a DynamoDB stream of the native engine keeps across its shards; the oldest goes
+         * first. AWS limits a stream by age rather than by count, so raise this when a consumer can fall far behind.
+         *
+         * @param streamMaxRecords the maximum number of records kept per stream (default {@value DEFAULT_STREAM_MAX_RECORDS})
+         * @return this builder
+         */
+        public Builder streamMaxRecords(int streamMaxRecords) {
+            this.streamMaxRecords = streamMaxRecords;
+            return this;
+        }
+
+        /**
+         * Sets whether the transaction conflicts DynamoDB reports under contention are emulated: a
+         * TransactWriteItems keeps its items busy for a few milliseconds, so a PutItem, UpdateItem or DeleteItem on one
+         * fails with TransactionConflictException and another TransactWriteItems or a TransactGetItems is cancelled
+         * with TransactionConflict. When off, overlapping transactions serialize instead. Native backend only.
+         *
+         * @param transactionConflictsEnabled {@code true} to emulate transaction conflicts (default {@value DEFAULT_TRANSACTION_CONFLICTS_ENABLED})
+         * @return this builder
+         */
+        public Builder transactionConflictsEnabled(boolean transactionConflictsEnabled) {
+            this.transactionConflictsEnabled = transactionConflictsEnabled;
+            return this;
+        }
+
+        /**
+         * Sets whether the operations that AWS answers in a new order on each call do the same: the ReturnValues of
+         * PutItem, UpdateItem and DeleteItem, the Item of a failed condition check, TransactGetItems and the Item of a
+         * TransactWriteItems cancellation reason. Map keys and top-level attributes come back shuffled; {@code false}
+         * keeps the stored order. Native backend only.
+         *
+         * @param randomizeAttributeOrder {@code true} to return attributes and map keys in a random order (default {@value DEFAULT_RANDOMIZE_ATTRIBUTE_ORDER})
+         * @return this builder
+         */
+        public Builder randomizeAttributeOrder(boolean randomizeAttributeOrder) {
+            this.randomizeAttributeOrder = randomizeAttributeOrder;
             return this;
         }
 
