@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.17.0](https://github.com/floci-io/testcontainers-floci/compare/v1.16.0...v1.17.0) (2026-12-07)
+
+
+### Features
+
+* add Aurora DSQL service support ([02db92f](https://github.com/floci-io/testcontainers-floci/commit/02db92fe763668466377b04fdb2378f6e23cf323))
+* add EC2 Instance Connect service support ([896f44b](https://github.com/floci-io/testcontainers-floci/commit/896f44b6136cd67ee483111560c4567dc8498c12))
+* add EventBridge V2 service support ([52855ec](https://github.com/floci-io/testcontainers-floci/commit/52855ecce063ef1be3faa6e17da033cfa6bcbe69))
+* add Payment Cryptography service support ([b0a6ded](https://github.com/floci-io/testcontainers-floci/commit/b0a6ded89012fb9514fbda98216759c5ed0b6a76))
+* add QuickSight service support ([6fbd612](https://github.com/floci-io/testcontainers-floci/commit/6fbd6123ba1199144434d2165056f53b5f1ee03b))
+* add Resource Groups service support ([ad40785](https://github.com/floci-io/testcontainers-floci/commit/ad40785374d66a0387889de83e36c4ee2a3c5a6c))
+* add Signer service support ([f85b84e](https://github.com/floci-io/testcontainers-floci/commit/f85b84e08711fc9847c0f7eda3dd003cefe4c360))
+* add X-Ray service support ([68ca4ff](https://github.com/floci-io/testcontainers-floci/commit/68ca4ff1ce2d184ef6da8e5ee0f6ff138c9a1207))
+* **applicationautoscaling:** add scheduledActionIntervalSeconds config property ([74f03fb](https://github.com/floci-io/testcontainers-floci/commit/74f03fbbbca0790a2c17947133baeb6e3d04213b))
+* **bedrock-runtime:** add proxyErrorBodyTimeoutMillis config property ([5cbe64b](https://github.com/floci-io/testcontainers-floci/commit/5cbe64ba4128f7e2b29c5935c5ed521a5a9bbdc1))
+* **codeartifact:** add cargoImage config property ([3a0957a](https://github.com/floci-io/testcontainers-floci/commit/3a0957a1f463432c34822a4816f3f62eec2cc32f))
+* **codepipeline:** add workerPollIntervalMs config property ([1408075](https://github.com/floci-io/testcontainers-floci/commit/1408075475d5e5277a2bdd8d8d5b0a446354feef))
+* **cognito:** add googleIssuer config property ([bb8304d](https://github.com/floci-io/testcontainers-floci/commit/bb8304dfa710a59e40713300e260b3f15304390c))
+* **dynamodb:** add latestRestorableLagSeconds config property ([f984e3d](https://github.com/floci-io/testcontainers-floci/commit/f984e3dfcabb48fca6a7a9d88924a5cf1a813650))
+* **ec2:** add managedPrefixListCatalogPath, enforceVcpuQuotas, publicIpFromServiceNetwork, mockPublicAddresses and mockPublicAddress config properties ([a33049a](https://github.com/floci-io/testcontainers-floci/commit/a33049a76fc2f85d88091c747df0d14fc56ddf5c))
+* **ecs:** add dynamicAwsvpcHostPorts, hostPortBindAddress and allowPrivilegedContainers config properties ([1973855](https://github.com/floci-io/testcontainers-floci/commit/19738555cf5d9cceab4256f796b5c2e82609502e))
+* **eks:** add nodeInstanceType and endpointHost config properties ([71acf63](https://github.com/floci-io/testcontainers-floci/commit/71acf63d1670c888c96bc365396f4234f0e4623b))
+* **elbv2:** add backendKeepAlive and backendKeepAliveTimeoutSeconds config properties ([8e4240e](https://github.com/floci-io/testcontainers-floci/commit/8e4240e02aef5a6625c394d7e7cef1422025b9a8))
+* **emr:** add step lifecycle, docker runner mode and YARN config properties ([af23bfd](https://github.com/floci-io/testcontainers-floci/commit/af23bfd685f9ee0846cb76822375e11ec057f079))
+* **emrserverless:** add job run duration, docker runner mode and executor config properties ([69e1962](https://github.com/floci-io/testcontainers-floci/commit/69e1962e99c69b14f5fa63c7ae6205b0d0026ff7))
+* **kinesis:** add creatingDelayMillis and updatingDelayMillis config properties ([3d3b5a4](https://github.com/floci-io/testcontainers-floci/commit/3d3b5a4a44e72cbebec1c7c4fc543dd8e0c71917))
+* **lambda:** add reconcileContainersOnStartup, initTimeoutSeconds, containerDrainTimeoutSeconds and reactiveS3Sync config properties ([948afca](https://github.com/floci-io/testcontainers-floci/commit/948afca68439b81a317a0f80ab7759e83f8ee1ee))
+* **msk:** add scramReconciliationIntervalMs config property ([75808ad](https://github.com/floci-io/testcontainers-floci/commit/75808ad55bf65e87a00751307cbf982e4f335dbb))
+* **mwaa:** update supportedVersions default to every Airflow 2.x version MWAA offers ([391d8d0](https://github.com/floci-io/testcontainers-floci/commit/391d8d0edfe9bac2338d400998cfcdf4360e02a9))
+* **rds:** add exportStagingBucket config property ([e98d7af](https://github.com/floci-io/testcontainers-floci/commit/e98d7af04b8bb91cd932d38c15712bea2b281389))
+* **redshift-serverless:** add snapshot expiration, snapshot copy and scheduled action config properties ([22c4afa](https://github.com/floci-io/testcontainers-floci/commit/22c4afa6ba5d63155a0e5169dd3c7c36ddd69b26))
+* **redshift:** add snapshot, metrics and scheduled action config properties and update proxyMaxConnections default to 2000 ([03c4593](https://github.com/floci-io/testcontainers-floci/commit/03c4593ac0c9972573107ea12cf7c006453cb3ec))
+* **route53:** return default nameservers as Optional ([d18fd79](https://github.com/floci-io/testcontainers-floci/commit/d18fd79268f8256c03aaf955ff67f29a54e8e962))
+* **s3:** add restoreCompletionDelaySeconds config property ([7ba9bea](https://github.com/floci-io/testcontainers-floci/commit/7ba9bea23220dfb7c43e0f83dacc68539cefcb5a))
+* **servicequotas:** add standardOnDemandVcpus config property ([664527e](https://github.com/floci-io/testcontainers-floci/commit/664527ec2a04db5ee2be0fdb609aebfc4bfbd1fa))
+* **sqs:** add cloudwatchMetricsEnabled and endpointStrategy config properties ([4363605](https://github.com/floci-io/testcontainers-floci/commit/4363605484a6523fa371bc4d8943aa20d4fd8fd3))
+* **tls:** add extraCaPath config property ([6cd3b6b](https://github.com/floci-io/testcontainers-floci/commit/6cd3b6bdd831aa42c781be6cd81fcd19af7f7d49))
+
+
+### Bug Fixes
+
+* **mwaa:** only set supported versions when explicitly configured ([735616e](https://github.com/floci-io/testcontainers-floci/commit/735616e39e48f228b8573c6b57e37d71cb40b329))
+
+
+### Documentation
+
+* point the AWS migration process at Floci's io.floci.aws package ([6ca5734](https://github.com/floci-io/testcontainers-floci/commit/6ca57341f59d9e1f2f989df157c1f0123fe8141d))
+* **protocols:** describe how unclaimed requests are handled without strict claiming ([6e17bfd](https://github.com/floci-io/testcontainers-floci/commit/6e17bfdccd3144731948eab570cf38d708bd46aa))
+
 ## [1.16.0](https://github.com/floci-io/testcontainers-floci/compare/v1.15.0...v1.16.0) (2026-10-18)
 
 
