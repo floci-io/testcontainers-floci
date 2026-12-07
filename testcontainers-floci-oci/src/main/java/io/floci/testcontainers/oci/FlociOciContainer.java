@@ -120,6 +120,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<GovernanceRulesConfig> governanceRulesConfig = registerServiceConfig(GovernanceRulesConfig.builder().build());
     private final ServiceConfigRef<PsqlConfig> psqlConfig = registerServiceConfig(PsqlConfig.builder().build());
     private final ServiceConfigRef<MysqlConfig> mysqlConfig = registerServiceConfig(MysqlConfig.builder().build());
+    private final ServiceConfigRef<DatabaseConfig> databaseConfig = registerServiceConfig(DatabaseConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -697,5 +698,30 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withMysqlConfig(Consumer<MysqlConfig.Builder> configurer) {
         return updateServiceConfig(mysqlConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Autonomous Database configuration.
+     *
+     * @return the OCI Autonomous Database configuration
+     */
+    public DatabaseConfig getDatabaseConfig() {
+        return databaseConfig.get();
+    }
+
+    /**
+     * Configures OCI Autonomous Database, which runs each database in a sibling Autonomous Database Free container
+     * (an image of about 12 GB) and therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withDatabaseConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link DatabaseConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withDatabaseConfig(Consumer<DatabaseConfig.Builder> configurer) {
+        return updateServiceConfig(databaseConfig, configurer);
     }
 }

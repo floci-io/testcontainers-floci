@@ -92,7 +92,8 @@ class FlociOciContainerTest {
                     container.getOrganizationsConfig(),
                     container.getGovernanceRulesConfig(),
                     container.getPsqlConfig(),
-                    container.getMysqlConfig()
+                    container.getMysqlConfig(),
+                    container.getDatabaseConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }

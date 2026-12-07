@@ -550,9 +550,14 @@ default to 10 ports each:
 | OKE                        | one k3s server per cluster            | `withOkeConfig(c -> c.apiServerPortRange(6443, 10))`    |
 | Database with PostgreSQL   | one PostgreSQL server per DB system   | `withPsqlConfig(c -> c.portRange(15432, 10))`           |
 | MySQL HeatWave             | one MySQL server per DB system        | `withMysqlConfig(c -> c.portRange(13306, 10))`          |
+| Autonomous Database        | one ADB Free container per database¹  | `withDatabaseConfig(c -> c.portRange(11522, 10))`       |
 
 To connect to a database from the test, start Floci OCI with `withEnv("FLOCI_OCI_DOCKER_ENDPOINT_MODE", "published")`,
 so endpoints and `GetConnectionDetails` return the published host port instead of the database container's name.
+
+¹ The Autonomous Database Free image has about 12 GB and each database needs about 4 GB of memory; most tests are
+better off with `withDatabaseConfig(c -> c.mock(true))`.
+
 Floci OCI reaches the Fn server by its container name, so real (non-mocked) function invocations need
 `withDedicatedNetwork()` and a function image built with a current Fn FDK.
 
