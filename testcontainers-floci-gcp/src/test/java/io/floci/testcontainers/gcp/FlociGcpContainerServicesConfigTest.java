@@ -235,6 +235,14 @@ class FlociGcpContainerServicesConfigTest {
     }
 
     @Test
+    void shouldWireBillingBudgetsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withBillingBudgetsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getBillingBudgetsConfig().isEnabled(), false,
+                "FLOCI_GCP_SERVICES_BILLINGBUDGETS_ENABLED", "false");
+    }
+
+    @Test
     void shouldWireFirebaseAuthConfigIntoContainer() {
         assertConfigWired(
                 c -> c.withFirebaseAuthConfig(cfg -> cfg.enabled(false)),
