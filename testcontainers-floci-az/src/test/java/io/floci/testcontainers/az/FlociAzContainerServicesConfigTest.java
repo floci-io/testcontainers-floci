@@ -293,6 +293,13 @@ class FlociAzContainerServicesConfigTest {
                 c -> c.getEmailConfig().isEnabled(), false,
                 "FLOCI_AZ_SERVICES_EMAIL_ENABLED", "false");
     }
+    @Test
+    void shouldWireSearchConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withSearchConfig(cfg -> cfg.engineHeap("512m")),
+                c -> c.getSearchConfig().getEngineHeap(), "512m",
+                "FLOCI_AZ_SERVICES_SEARCH_ENGINE_HEAP", "512m");
+    }
 
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 

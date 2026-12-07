@@ -446,8 +446,9 @@ FlociContainer floci = new FlociContainer().withDockerSocket(true);
 | `with*Config(...)`          | Configures service-specific settings, e.g. `withServiceBusConfig(c -> c.mocked(false))`         |
 
 Docker-backed services (Functions, AKS, Container Registry, Redis, Event Hubs, Service Bus, SQL Database,
-PostgreSQL, MySQL, MariaDB, Cosmos DB API engines, Container Instances, Virtual Machines, Container Apps) mount the
-host Docker socket automatically while they are enabled and not `mocked`, exactly like the AWS module. Their sidecar
+PostgreSQL, MySQL, MariaDB, Cosmos DB API engines, Container Instances, Virtual Machines, Container Apps, AI Search)
+mount the host Docker socket automatically while they are enabled and not `mocked` (for AI Search: while its Solr
+`engineEnabled` is on), exactly like the AWS module. Their sidecar
 containers publish their ports directly on the Docker host; the port ranges they use default to 10 ports each (e.g.
 `withAksConfig(c -> c.apiServerPortRange(6443, 10))`).
 

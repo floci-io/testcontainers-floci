@@ -117,6 +117,7 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
     private final ServiceConfigRef<ResourceGraphConfig> resourceGraphConfig = registerServiceConfig(ResourceGraphConfig.builder().build());
     private final ServiceConfigRef<ManagementGroupsConfig> managementGroupsConfig = registerServiceConfig(ManagementGroupsConfig.builder().build());
     private final ServiceConfigRef<EmailConfig> emailConfig = registerServiceConfig(EmailConfig.builder().build());
+    private final ServiceConfigRef<SearchConfig> searchConfig = registerServiceConfig(SearchConfig.builder().build());
 
     /**
      * Creates a new Floci Azure container with the default image ({@code floci/floci-az:latest}).
@@ -1184,5 +1185,30 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
      */
     public FlociAzContainer withEmailConfig(Consumer<EmailConfig.Builder> configurer) {
         return updateServiceConfig(emailConfig, configurer);
+    }
+
+    /**
+     * Returns the Azure AI Search configuration.
+     *
+     * @return the Search configuration
+     */
+    public SearchConfig getSearchConfig() {
+        return searchConfig.get();
+    }
+
+    /**
+     * Configures Azure AI Search ({@code Microsoft.Search/searchServices} and its data plane, with queries run on a
+     * Solr sidecar container).
+     *
+     * <pre>{@code
+     * new FlociAzContainer()
+     *     .withSearchConfig(c -> c.engineHeap("512m"));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link SearchConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociAzContainer withSearchConfig(Consumer<SearchConfig.Builder> configurer) {
+        return updateServiceConfig(searchConfig, configurer);
     }
 }
