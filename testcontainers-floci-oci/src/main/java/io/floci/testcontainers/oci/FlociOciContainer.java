@@ -33,9 +33,9 @@ import java.util.regex.Pattern;
  * By default Floci OCI parses, but does not verify, request signatures, so an authentication provider with any
  * locally generated RSA key works (see {@link AuthConfig.Builder#signatureVerification(AuthConfig.SignatureVerification)}).
  *
- * <p>Container-based services (Functions, OKE and Database with PostgreSQL) require access to the Docker daemon. This module automatically
- * mounts the Docker socket only when at least one currently enabled service actually needs it. Use
- * {@link #withDockerSocket(boolean)} to override this auto-detection.
+ * <p>Container-based services (Streaming, Functions, OKE and Database with PostgreSQL) require access to the Docker
+ * daemon unless mocked. This module automatically mounts the Docker socket only when at least one currently enabled
+ * service actually needs it. Use {@link #withDockerSocket(boolean)} to override this auto-detection.
  *
  * <pre>{@code
  * try (FlociOciContainer floci = new FlociOciContainer()) {
@@ -536,11 +536,12 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     }
 
     /**
-     * Configures OCI Streaming.
+     * Configures OCI Streaming, which runs a Redpanda broker per stream pool in a sibling container and therefore
+     * requires the Docker socket unless mocked.
      *
      * <pre>{@code
      * new FlociOciContainer()
-     *     .withStreamingConfig(c -> c.enabled(false));
+     *     .withStreamingConfig(c -> c.mock(true));
      * }</pre>
      *
      * @param configurer a consumer that receives a {@link StreamingConfig.Builder} to modify

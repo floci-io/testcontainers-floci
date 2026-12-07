@@ -92,9 +92,9 @@ class FlociOciContainerServicesConfigTest {
     @Test
     void shouldWireStreamingConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withStreamingConfig(cfg -> cfg.enabled(false)),
-                c -> c.getStreamingConfig().isEnabled(), false,
-                "FLOCI_OCI_SERVICES_STREAMING_ENABLED", "false");
+                c -> c.withStreamingConfig(cfg -> cfg.mock(true)),
+                c -> c.getStreamingConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_STREAMING_MOCK", "true");
     }
 
     @Test
