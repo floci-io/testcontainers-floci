@@ -124,6 +124,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<RedisConfig> redisConfig = registerServiceConfig(RedisConfig.builder().build());
     private final ServiceConfigRef<EventsConfig> eventsConfig = registerServiceConfig(EventsConfig.builder().build());
     private final ServiceConfigRef<NotificationsConfig> notificationsConfig = registerServiceConfig(NotificationsConfig.builder().build());
+    private final ServiceConfigRef<MonitoringConfig> monitoringConfig = registerServiceConfig(MonitoringConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -799,5 +800,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withNotificationsConfig(Consumer<NotificationsConfig.Builder> configurer) {
         return updateServiceConfig(notificationsConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Monitoring configuration.
+     *
+     * @return the OCI Monitoring configuration
+     */
+    public MonitoringConfig getMonitoringConfig() {
+        return monitoringConfig.get();
+    }
+
+    /**
+     * Configures OCI Monitoring.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withMonitoringConfig(c -> c.alarmEvaluationIntervalSeconds(5));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link MonitoringConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withMonitoringConfig(Consumer<MonitoringConfig.Builder> configurer) {
+        return updateServiceConfig(monitoringConfig, configurer);
     }
 }

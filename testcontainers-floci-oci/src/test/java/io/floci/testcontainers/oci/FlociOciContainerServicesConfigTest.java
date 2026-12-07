@@ -177,6 +177,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_NOTIFICATIONS_ENABLED", "false");
     }
 
+    @Test
+    void shouldWireMonitoringConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withMonitoringConfig(cfg -> cfg.alarmEvaluationIntervalSeconds(5)),
+                c -> c.getMonitoringConfig().getAlarmEvaluationIntervalSeconds(), 5,
+                "FLOCI_OCI_SERVICES_MONITORING_ALARM_EVALUATION_INTERVAL_SECONDS", "5");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
