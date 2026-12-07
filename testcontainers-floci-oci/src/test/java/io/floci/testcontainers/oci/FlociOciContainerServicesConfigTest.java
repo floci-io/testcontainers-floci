@@ -241,6 +241,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_APIGATEWAY_ENABLED", "false");
     }
 
+    @Test
+    void shouldWireLoadBalancerConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withLoadBalancerConfig(cfg -> cfg.enabled(false)),
+                c -> c.getLoadBalancerConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_LOADBALANCER_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test

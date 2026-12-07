@@ -132,6 +132,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<ArtifactsConfig> artifactsConfig = registerServiceConfig(ArtifactsConfig.builder().build());
     private final ServiceConfigRef<ContainerInstancesConfig> containerInstancesConfig = registerServiceConfig(ContainerInstancesConfig.builder().build());
     private final ServiceConfigRef<ApiGatewayConfig> apiGatewayConfig = registerServiceConfig(ApiGatewayConfig.builder().build());
+    private final ServiceConfigRef<LoadBalancerConfig> loadBalancerConfig = registerServiceConfig(LoadBalancerConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -1003,5 +1004,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withApiGatewayConfig(Consumer<ApiGatewayConfig.Builder> configurer) {
         return updateServiceConfig(apiGatewayConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Load Balancer configuration.
+     *
+     * @return the OCI Load Balancer configuration
+     */
+    public LoadBalancerConfig getLoadBalancerConfig() {
+        return loadBalancerConfig.get();
+    }
+
+    /**
+     * Configures OCI Load Balancer (management plane only).
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withLoadBalancerConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link LoadBalancerConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withLoadBalancerConfig(Consumer<LoadBalancerConfig.Builder> configurer) {
+        return updateServiceConfig(loadBalancerConfig, configurer);
     }
 }

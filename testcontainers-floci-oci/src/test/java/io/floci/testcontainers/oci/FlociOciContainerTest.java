@@ -104,7 +104,8 @@ class FlociOciContainerTest {
                     container.getNetworkingConfig(),
                     container.getArtifactsConfig(),
                     container.getContainerInstancesConfig(),
-                    container.getApiGatewayConfig()
+                    container.getApiGatewayConfig(),
+                    container.getLoadBalancerConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }
