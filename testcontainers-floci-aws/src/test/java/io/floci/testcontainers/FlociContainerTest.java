@@ -467,6 +467,26 @@ class FlociContainerTest {
     }
 
     @Test
+    void shouldRequireDockerSocketForEmrServicesOnlyInDockerRunnerMode() {
+        try (FlociContainer emr = new FlociContainer().disableAllServices();
+             FlociContainer emrServerless = new FlociContainer().disableAllServices();
+             FlociContainer immediate = new FlociContainer().disableAllServices()) {
+            emr.withEmrConfig(c -> c.enabled(true).runnerMode("docker")).configure();
+            emrServerless.withEmrServerlessConfig(c -> c.enabled(true).runnerMode("docker")).configure();
+            immediate.withEmrConfig(c -> c.enabled(true))
+                    .withEmrServerlessConfig(c -> c.enabled(true))
+                    .configure();
+
+            assertThat(emr.getBinds())
+                    .anyMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
+            assertThat(emrServerless.getBinds())
+                    .anyMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
+            assertThat(immediate.getBinds())
+                    .noneMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
+        }
+    }
+
+    @Test
     void shouldOverrideAutoDetectionWhenDockerSocketExplicitlyEnabled() {
         try (FlociContainer container = new FlociContainer().disableAllServices()) {
             container.withDockerSocket(true)
