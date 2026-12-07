@@ -225,6 +225,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_ARTIFACTS_MOCK", "true");
     }
 
+    @Test
+    void shouldWireContainerInstancesConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withContainerInstancesConfig(cfg -> cfg.mock(true)),
+                c -> c.getContainerInstancesConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_CONTAINERINSTANCES_MOCK", "true");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
