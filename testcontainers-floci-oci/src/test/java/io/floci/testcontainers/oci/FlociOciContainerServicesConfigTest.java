@@ -201,6 +201,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_NOSQL_TTL_SWEEP_INTERVAL_SECONDS", "5");
     }
 
+    @Test
+    void shouldWireDnsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withDnsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getDnsConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_DNS_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test

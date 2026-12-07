@@ -127,6 +127,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<MonitoringConfig> monitoringConfig = registerServiceConfig(MonitoringConfig.builder().build());
     private final ServiceConfigRef<LoggingConfig> loggingConfig = registerServiceConfig(LoggingConfig.builder().build());
     private final ServiceConfigRef<NosqlConfig> nosqlConfig = registerServiceConfig(NosqlConfig.builder().build());
+    private final ServiceConfigRef<DnsConfig> dnsConfig = registerServiceConfig(DnsConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -874,5 +875,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withNosqlConfig(Consumer<NosqlConfig.Builder> configurer) {
         return updateServiceConfig(nosqlConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI DNS configuration.
+     *
+     * @return the OCI DNS configuration
+     */
+    public DnsConfig getDnsConfig() {
+        return dnsConfig.get();
+    }
+
+    /**
+     * Configures OCI DNS (zones, records, views and resolvers).
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withDnsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link DnsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withDnsConfig(Consumer<DnsConfig.Builder> configurer) {
+        return updateServiceConfig(dnsConfig, configurer);
     }
 }
