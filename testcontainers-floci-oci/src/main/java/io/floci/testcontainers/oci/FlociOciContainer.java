@@ -33,7 +33,7 @@ import java.util.regex.Pattern;
  * By default Floci OCI parses, but does not verify, request signatures, so an authentication provider with any
  * locally generated RSA key works (see {@link AuthConfig.Builder#signatureVerification(AuthConfig.SignatureVerification)}).
  *
- * <p>Container-based services (Streaming, Functions, OKE and Database with PostgreSQL) require access to the Docker
+ * <p>Container-based services (e.g. Streaming, Functions, OKE and the database services) require access to the Docker
  * daemon unless mocked. This module automatically mounts the Docker socket only when at least one currently enabled
  * service actually needs it. Use {@link #withDockerSocket(boolean)} to override this auto-detection.
  *
@@ -119,6 +119,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<OrganizationsConfig> organizationsConfig = registerServiceConfig(OrganizationsConfig.builder().build());
     private final ServiceConfigRef<GovernanceRulesConfig> governanceRulesConfig = registerServiceConfig(GovernanceRulesConfig.builder().build());
     private final ServiceConfigRef<PsqlConfig> psqlConfig = registerServiceConfig(PsqlConfig.builder().build());
+    private final ServiceConfigRef<MysqlConfig> mysqlConfig = registerServiceConfig(MysqlConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -671,5 +672,30 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withPsqlConfig(Consumer<PsqlConfig.Builder> configurer) {
         return updateServiceConfig(psqlConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI MySQL HeatWave configuration.
+     *
+     * @return the OCI MySQL HeatWave configuration
+     */
+    public MysqlConfig getMysqlConfig() {
+        return mysqlConfig.get();
+    }
+
+    /**
+     * Configures OCI MySQL HeatWave, which runs each DB system in a sibling MySQL container and therefore requires
+     * the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withMysqlConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link MysqlConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withMysqlConfig(Consumer<MysqlConfig.Builder> configurer) {
+        return updateServiceConfig(mysqlConfig, configurer);
     }
 }

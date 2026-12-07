@@ -137,6 +137,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_PSQL_MOCK", "true");
     }
 
+    @Test
+    void shouldWireMysqlConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withMysqlConfig(cfg -> cfg.mock(true)),
+                c -> c.getMysqlConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_MYSQL_MOCK", "true");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
