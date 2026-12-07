@@ -98,7 +98,8 @@ class FlociOciContainerTest {
                     container.getEventsConfig(),
                     container.getNotificationsConfig(),
                     container.getMonitoringConfig(),
-                    container.getLoggingConfig()
+                    container.getLoggingConfig(),
+                    container.getNosqlConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }

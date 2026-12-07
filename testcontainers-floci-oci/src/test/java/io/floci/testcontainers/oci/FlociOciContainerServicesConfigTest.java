@@ -193,6 +193,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_LOGGING_ENABLED", "false");
     }
 
+    @Test
+    void shouldWireNosqlConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withNosqlConfig(cfg -> cfg.ttlSweepIntervalSeconds(5)),
+                c -> c.getNosqlConfig().getTtlSweepIntervalSeconds(), 5,
+                "FLOCI_OCI_SERVICES_NOSQL_TTL_SWEEP_INTERVAL_SECONDS", "5");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test

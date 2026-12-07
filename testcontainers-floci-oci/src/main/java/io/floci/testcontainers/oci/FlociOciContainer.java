@@ -126,6 +126,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<NotificationsConfig> notificationsConfig = registerServiceConfig(NotificationsConfig.builder().build());
     private final ServiceConfigRef<MonitoringConfig> monitoringConfig = registerServiceConfig(MonitoringConfig.builder().build());
     private final ServiceConfigRef<LoggingConfig> loggingConfig = registerServiceConfig(LoggingConfig.builder().build());
+    private final ServiceConfigRef<NosqlConfig> nosqlConfig = registerServiceConfig(NosqlConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -849,5 +850,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withLoggingConfig(Consumer<LoggingConfig.Builder> configurer) {
         return updateServiceConfig(loggingConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI NoSQL Database configuration.
+     *
+     * @return the OCI NoSQL Database configuration
+     */
+    public NosqlConfig getNosqlConfig() {
+        return nosqlConfig.get();
+    }
+
+    /**
+     * Configures OCI NoSQL Database.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withNosqlConfig(c -> c.ttlSweepIntervalSeconds(5));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link NosqlConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withNosqlConfig(Consumer<NosqlConfig.Builder> configurer) {
+        return updateServiceConfig(nosqlConfig, configurer);
     }
 }
