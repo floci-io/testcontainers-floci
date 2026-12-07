@@ -81,6 +81,12 @@
             <artifactId>oci-java-sdk-identity</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- VCNs and subnets: Floci OCI rejects network OCIDs that do not exist since 0.8.0 -->
+        <dependency>
+            <groupId>com.oracle.oci.sdk</groupId>
+            <artifactId>oci-java-sdk-core</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.oracle.oci.sdk</groupId>
             <artifactId>oci-java-sdk-objectstorage</artifactId>

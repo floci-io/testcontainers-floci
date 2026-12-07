@@ -13,6 +13,7 @@ import com.oracle.bmc.functions.requests.InvokeFunctionRequest;
 import com.oracle.bmc.functions.requests.ListFunctionsRequest;
 import com.oracle.bmc.util.StreamUtils;
 import io.floci.testcontainers.oci.FlociOciContainer;
+import io.floci.testcontainers.oci.TestNetworks;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.images.builder.ImageFromDockerfile;
 
@@ -31,7 +32,7 @@ class FunctionsServiceTest extends AbstractServiceTest {
     @Test
     void shouldCreateAndListFunctions() {
         try (FunctionsManagementClient management = client(FunctionsManagementClient.builder())) {
-            Function function = createFunction(management, tenancyId());
+            Function function = createFunction(management, floci);
 
             var functions = management.listFunctions(ListFunctionsRequest.builder()
                     .applicationId(function.getApplicationId())
@@ -97,7 +98,7 @@ class FunctionsServiceTest extends AbstractServiceTest {
     private static String invoke(FlociOciContainer container, String image) throws Exception {
         String functionId;
         try (FunctionsManagementClient management = client(container, FunctionsManagementClient.builder())) {
-            functionId = createFunction(management, container.getTenancyId(), image).getId();
+            functionId = createFunction(management, container, image).getId();
         }
 
         // the invoke endpoint Floci returns for a function is its own base URL
@@ -114,16 +115,17 @@ class FunctionsServiceTest extends AbstractServiceTest {
         }
     }
 
-    private static Function createFunction(FunctionsManagementClient management, String compartmentId) {
-        return createFunction(management, compartmentId, FUNCTION_IMAGE);
+    private static Function createFunction(FunctionsManagementClient management, FlociOciContainer container) {
+        return createFunction(management, container, FUNCTION_IMAGE);
     }
 
-    private static Function createFunction(FunctionsManagementClient management, String compartmentId, String image) {
+    private static Function createFunction(FunctionsManagementClient management, FlociOciContainer container,
+                                           String image) {
         Application application = management.createApplication(CreateApplicationRequest.builder()
                 .createApplicationDetails(CreateApplicationDetails.builder()
-                        .compartmentId(compartmentId)
+                        .compartmentId(container.getTenancyId())
                         .displayName("app-" + System.nanoTime())
-                        .subnetIds(List.of("ocid1.subnet.oc1..testcontainers"))
+                        .subnetIds(List.of(TestNetworks.create(container).subnetId()))
                         .build())
                 .build()).getApplication();
         return management.createFunction(CreateFunctionRequest.builder()

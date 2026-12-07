@@ -11,6 +11,7 @@ import com.oracle.bmc.containerengine.requests.DeleteClusterRequest;
 import com.oracle.bmc.containerengine.requests.GetClusterRequest;
 import com.oracle.bmc.containerengine.requests.ListClustersRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
+import io.floci.testcontainers.oci.TestNetworks;
 import io.floci.testcontainers.oci.config.services.OkeConfig;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +34,7 @@ class OkeServiceTest extends AbstractServiceTest {
                 .disableAllServices()
                 .withOkeConfig(c -> c.enabled(true).mock(true).kubeconfigAuth(OkeConfig.KubeconfigAuth.TOKEN));
              ContainerEngineClient oke = startAndCreateClient(mocked)) {
-            String clusterId = createCluster(oke, mocked.getTenancyId(), "mocked-cluster");
+            String clusterId = createCluster(oke, mocked, "mocked-cluster");
 
             Cluster cluster = getCluster(oke, clusterId);
             String kubeconfig;
@@ -59,7 +60,7 @@ class OkeServiceTest extends AbstractServiceTest {
                 .disableAllServices()
                 .withOkeConfig(c -> c.enabled(true).readyTimeoutSeconds(120));
              ContainerEngineClient oke = startAndCreateClient(k3s)) {
-            String clusterId = createCluster(oke, k3s.getTenancyId(), "k3s-cluster");
+            String clusterId = createCluster(oke, k3s, "k3s-cluster");
             try {
                 await().atMost(Duration.ofSeconds(k3s.getOkeConfig().getReadyTimeoutSeconds() + 10))
                         .until(() -> getCluster(oke, clusterId).getLifecycleState(),
@@ -86,12 +87,13 @@ class OkeServiceTest extends AbstractServiceTest {
     /**
      * Cluster creation is driven by a work request without a response body, so the cluster is looked up by name.
      */
-    private static String createCluster(ContainerEngineClient oke, String compartmentId, String name) {
+    private static String createCluster(ContainerEngineClient oke, FlociOciContainer container, String name) {
+        String compartmentId = container.getTenancyId();
         oke.createCluster(CreateClusterRequest.builder()
                 .createClusterDetails(CreateClusterDetails.builder()
                         .compartmentId(compartmentId)
                         .name(name)
-                        .vcnId("ocid1.vcn.oc1..testcontainers")
+                        .vcnId(TestNetworks.create(container).vcnId())
                         .kubernetesVersion("v1.30.1")
                         .build())
                 .build());
