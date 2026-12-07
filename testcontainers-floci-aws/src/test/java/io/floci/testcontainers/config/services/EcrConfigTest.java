@@ -23,6 +23,8 @@ class EcrConfigTest {
         assertThat(config.getDockerNetwork()).isNull();
         assertThat(config.isTlsUri()).isFalse();
         assertThat(config.isPreferLocalImages()).isTrue();
+        assertThat(config.isLifecycleSweepEnabled()).isTrue();
+        assertThat(config.getLifecycleSweepIntervalSeconds()).isEqualTo(60L);
     }
 
     @Test
@@ -37,6 +39,8 @@ class EcrConfigTest {
                 .dockerNetwork("my-ecr-network")
                 .tlsUri(true)
                 .preferLocalImages(false)
+                .lifecycleSweepEnabled(false)
+                .lifecycleSweepIntervalSeconds(300L)
                 .build();
         assertThat(config.isEnabled()).isFalse();
         assertThat(config.getRegistryImage()).isEqualTo("registry:3");
@@ -49,6 +53,8 @@ class EcrConfigTest {
         assertThat(config.getDockerNetwork()).isEqualTo("my-ecr-network");
         assertThat(config.isTlsUri()).isTrue();
         assertThat(config.isPreferLocalImages()).isFalse();
+        assertThat(config.isLifecycleSweepEnabled()).isFalse();
+        assertThat(config.getLifecycleSweepIntervalSeconds()).isEqualTo(300L);
     }
 
     @Test
@@ -67,7 +73,9 @@ class EcrConfigTest {
                 .containsEntry("FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN", "false")
                 .doesNotContainKey("FLOCI_SERVICES_ECR_DOCKER_NETWORK")
                 .containsEntry("FLOCI_SERVICES_ECR_TLS_URI", "false")
-                .containsEntry("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES", "true");
+                .containsEntry("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES", "true")
+                .containsEntry("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED", "true")
+                .containsEntry("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS", "60");
     }
 
     @Test
@@ -83,6 +91,8 @@ class EcrConfigTest {
                 .dockerNetwork("my-ecr-network")
                 .tlsUri(true)
                 .preferLocalImages(false)
+                .lifecycleSweepEnabled(false)
+                .lifecycleSweepIntervalSeconds(300L)
                 .build()
                 .applyEnvVarsToContainer(container);
 
@@ -97,7 +107,9 @@ class EcrConfigTest {
                 .containsEntry("FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN", "false")
                 .containsEntry("FLOCI_SERVICES_ECR_DOCKER_NETWORK", "my-ecr-network")
                 .containsEntry("FLOCI_SERVICES_ECR_TLS_URI", "true")
-                .containsEntry("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES", "false");
+                .containsEntry("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES", "false")
+                .containsEntry("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED", "false")
+                .containsEntry("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS", "300");
     }
 
     @Test
@@ -107,8 +119,18 @@ class EcrConfigTest {
 
         assertThat(container.getEnvMap())
                 .containsEntry("FLOCI_SERVICES_ECR_ENABLED", "false")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_REGISTRY_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_REGISTRY_CONTAINER_NAME")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_REGISTRY_BASE_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_REGISTRY_MAX_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_TLS_ENABLED")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_URI_STYLE")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_KEEP_RUNNING_ON_SHUTDOWN")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_DOCKER_NETWORK")
                 .doesNotContainKey("FLOCI_SERVICES_ECR_TLS_URI")
-                .doesNotContainKey("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES");
+                .doesNotContainKey("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED")
+                .doesNotContainKey("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS");
     }
 
     @Test
@@ -134,6 +156,8 @@ class EcrConfigTest {
                 .dockerNetwork("test-network")
                 .tlsUri(true)
                 .preferLocalImages(false)
+                .lifecycleSweepEnabled(false)
+                .lifecycleSweepIntervalSeconds(300L)
                 .build();
         EcrConfig copy = config.toBuilder().build();
         assertThat(copy.isEnabled()).isFalse();
@@ -146,6 +170,8 @@ class EcrConfigTest {
         assertThat(copy.getDockerNetwork()).isEqualTo("test-network");
         assertThat(copy.isTlsUri()).isTrue();
         assertThat(copy.isPreferLocalImages()).isFalse();
+        assertThat(copy.isLifecycleSweepEnabled()).isFalse();
+        assertThat(copy.getLifecycleSweepIntervalSeconds()).isEqualTo(300L);
     }
 
     @Test

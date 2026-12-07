@@ -24,6 +24,8 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
     private static final String DEFAULT_URI_STYLE = "hostname";
     private static final boolean DEFAULT_TLS_URI = false;
     private static final boolean DEFAULT_PREFER_LOCAL_IMAGES = true;
+    private static final boolean DEFAULT_LIFECYCLE_SWEEP_ENABLED = true;
+    private static final long DEFAULT_LIFECYCLE_SWEEP_INTERVAL_SECONDS = 60L;
 
     private final String registryImage;
     private final String registryContainerName;
@@ -34,6 +36,8 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
     private final String dockerNetwork;
     private final boolean tlsUri;
     private final boolean preferLocalImages;
+    private final boolean lifecycleSweepEnabled;
+    private final long lifecycleSweepIntervalSeconds;
 
     private EcrConfig(Builder builder) {
         super(builder);
@@ -46,6 +50,8 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
         this.dockerNetwork = builder.dockerNetwork;
         this.tlsUri = builder.tlsUri;
         this.preferLocalImages = builder.preferLocalImages;
+        this.lifecycleSweepEnabled = builder.lifecycleSweepEnabled;
+        this.lifecycleSweepIntervalSeconds = builder.lifecycleSweepIntervalSeconds;
     }
 
     /**
@@ -162,6 +168,24 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
         return preferLocalImages;
     }
 
+    /**
+     * Returns whether the background sweep that applies repository lifecycle policies runs.
+     *
+     * @return {@code true} if the lifecycle sweep is enabled
+     */
+    public boolean isLifecycleSweepEnabled() {
+        return lifecycleSweepEnabled;
+    }
+
+    /**
+     * Returns how often the lifecycle sweep runs, in seconds.
+     *
+     * @return the lifecycle sweep interval in seconds
+     */
+    public long getLifecycleSweepIntervalSeconds() {
+        return lifecycleSweepIntervalSeconds;
+    }
+
     @Override
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_SERVICES_ECR_ENABLED", String.valueOf(isEnabled()));
@@ -181,6 +205,8 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
 
             container.withEnv("FLOCI_SERVICES_ECR_TLS_URI", String.valueOf(tlsUri));
             container.withEnv("FLOCI_SERVICES_ECR_PREFER_LOCAL_IMAGES", String.valueOf(preferLocalImages));
+            container.withEnv("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_ENABLED", String.valueOf(lifecycleSweepEnabled));
+            container.withEnv("FLOCI_SERVICES_ECR_LIFECYCLE_SWEEP_INTERVAL_SECONDS", String.valueOf(lifecycleSweepIntervalSeconds));
         }
     }
 
@@ -212,6 +238,8 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
         private String dockerNetwork;
         private boolean tlsUri = DEFAULT_TLS_URI;
         private boolean preferLocalImages = DEFAULT_PREFER_LOCAL_IMAGES;
+        private boolean lifecycleSweepEnabled = DEFAULT_LIFECYCLE_SWEEP_ENABLED;
+        private long lifecycleSweepIntervalSeconds = DEFAULT_LIFECYCLE_SWEEP_INTERVAL_SECONDS;
 
         private Builder() {
             // Allow instantiation only via EcrConfig.builder()
@@ -233,6 +261,8 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
             this.dockerNetwork = instance.getDockerNetwork();
             this.tlsUri = instance.isTlsUri();
             this.preferLocalImages = instance.isPreferLocalImages();
+            this.lifecycleSweepEnabled = instance.isLifecycleSweepEnabled();
+            this.lifecycleSweepIntervalSeconds = instance.getLifecycleSweepIntervalSeconds();
         }
 
         /**
@@ -326,6 +356,30 @@ public class EcrConfig extends AbstractServiceConfig<EcrConfig.Builder> {
          */
         public Builder preferLocalImages(boolean preferLocalImages) {
             this.preferLocalImages = preferLocalImages;
+            return this;
+        }
+
+        /**
+         * Sets whether the background sweep that applies repository lifecycle policies runs, expiring the images
+         * their rules select. When off, policies are checked and stored but nothing expires.
+         *
+         * @param lifecycleSweepEnabled {@code true} to run the lifecycle sweep (default {@value DEFAULT_LIFECYCLE_SWEEP_ENABLED})
+         * @return this builder
+         */
+        public Builder lifecycleSweepEnabled(boolean lifecycleSweepEnabled) {
+            this.lifecycleSweepEnabled = lifecycleSweepEnabled;
+            return this;
+        }
+
+        /**
+         * Sets how often the lifecycle sweep runs, in seconds. ECR expires an image within 24 hours of it meeting a
+         * rule, so the interval only bounds how late Floci is.
+         *
+         * @param lifecycleSweepIntervalSeconds the lifecycle sweep interval in seconds (default {@value DEFAULT_LIFECYCLE_SWEEP_INTERVAL_SECONDS})
+         * @return this builder
+         */
+        public Builder lifecycleSweepIntervalSeconds(long lifecycleSweepIntervalSeconds) {
+            this.lifecycleSweepIntervalSeconds = lifecycleSweepIntervalSeconds;
             return this;
         }
 
