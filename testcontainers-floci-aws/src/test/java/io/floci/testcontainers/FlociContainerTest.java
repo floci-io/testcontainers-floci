@@ -11,7 +11,12 @@ import org.testcontainers.containers.BindMode;
 import org.testcontainers.containers.TransferableCopyInspector;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.sqs.SqsClient;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -219,6 +224,51 @@ class FlociContainerTest {
 
             assertThat(container.execInContainer("test", "-f", "/tmp/floci-start-script-completed")
                     .getExitCode()).isZero();
+        }
+    }
+
+    @Test
+    void shouldExportBaseUrlAndRunCommandInStartScript() {
+        assertThat(FlociContainer.startScript("http://localhost:32781",
+                List.of("/usr/local/bin/docker-entrypoint.sh", "/app/application", "-Dvalue=it's quoted")))
+                .isEqualTo("""
+                        #!/bin/sh
+                        export FLOCI_BASE_URL='http://localhost:32781'
+                        exec '/usr/local/bin/docker-entrypoint.sh' '/app/application' '-Dvalue=it'"'"'s quoted'
+                        """);
+    }
+
+    @Test
+    @Tag("integration")
+    void shouldPassMappedEndpointAsBaseUrl() {
+        try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
+                .withSqsConfig(c -> c.enabled(true))) {
+            container.start();
+
+            assertThat(createQueue(container, "base-url")).startsWith(container.getEndpoint() + "/");
+        }
+    }
+
+    @Test
+    @Tag("integration")
+    void shouldKeepBaseUrlSetByCaller() {
+        try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
+                .withSqsConfig(c -> c.enabled(true))
+                .withEnv("FLOCI_BASE_URL", "http://floci.example:4566")) {
+            container.start();
+
+            assertThat(createQueue(container, "base-url")).startsWith("http://floci.example:4566/");
+        }
+    }
+
+    private static String createQueue(FlociContainer container, String queueName) {
+        try (SqsClient sqs = SqsClient.builder()
+                .endpointOverride(URI.create(container.getEndpoint()))
+                .region(Region.of(container.getRegion()))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(container.getAccessKey(), container.getSecretKey())))
+                .build()) {
+            return sqs.createQueue(r -> r.queueName(queueName)).queueUrl();
         }
     }
 
