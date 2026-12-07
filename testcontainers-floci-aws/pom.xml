@@ -898,6 +898,8 @@
                             <exclude>io.floci.testcontainers.config.services.Route53Config#getDefaultNameserver2()</exclude>
                             <exclude>io.floci.testcontainers.config.services.Route53Config#getDefaultNameserver3()</exclude>
                             <exclude>io.floci.testcontainers.config.services.Route53Config#getDefaultNameserver4()</exclude>
+                            <!-- Changed to Optional<List<String>> so Floci's own supported versions apply by default (#538) -->
+                            <exclude>io.floci.testcontainers.config.services.MwaaConfig#getSupportedVersions()</exclude>
                         </excludes>
                         <overrideCompatibilityChangeParameters>
                             <!--
