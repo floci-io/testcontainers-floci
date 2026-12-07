@@ -125,6 +125,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<EventsConfig> eventsConfig = registerServiceConfig(EventsConfig.builder().build());
     private final ServiceConfigRef<NotificationsConfig> notificationsConfig = registerServiceConfig(NotificationsConfig.builder().build());
     private final ServiceConfigRef<MonitoringConfig> monitoringConfig = registerServiceConfig(MonitoringConfig.builder().build());
+    private final ServiceConfigRef<LoggingConfig> loggingConfig = registerServiceConfig(LoggingConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -824,5 +825,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withMonitoringConfig(Consumer<MonitoringConfig.Builder> configurer) {
         return updateServiceConfig(monitoringConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Logging configuration.
+     *
+     * @return the OCI Logging configuration
+     */
+    public LoggingConfig getLoggingConfig() {
+        return loggingConfig.get();
+    }
+
+    /**
+     * Configures OCI Logging (management, ingestion and search).
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withLoggingConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link LoggingConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withLoggingConfig(Consumer<LoggingConfig.Builder> configurer) {
+        return updateServiceConfig(loggingConfig, configurer);
     }
 }

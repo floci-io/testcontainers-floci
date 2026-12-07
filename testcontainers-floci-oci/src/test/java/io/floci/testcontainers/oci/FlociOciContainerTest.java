@@ -97,7 +97,8 @@ class FlociOciContainerTest {
                     container.getRedisConfig(),
                     container.getEventsConfig(),
                     container.getNotificationsConfig(),
-                    container.getMonitoringConfig()
+                    container.getMonitoringConfig(),
+                    container.getLoggingConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }

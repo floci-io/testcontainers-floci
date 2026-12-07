@@ -185,6 +185,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_MONITORING_ALARM_EVALUATION_INTERVAL_SECONDS", "5");
     }
 
+    @Test
+    void shouldWireLoggingConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withLoggingConfig(cfg -> cfg.enabled(false)),
+                c -> c.getLoggingConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_LOGGING_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test
