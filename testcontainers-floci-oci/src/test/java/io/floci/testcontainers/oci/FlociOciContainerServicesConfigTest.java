@@ -233,6 +233,14 @@ class FlociOciContainerServicesConfigTest {
                 "FLOCI_OCI_SERVICES_CONTAINERINSTANCES_MOCK", "true");
     }
 
+    @Test
+    void shouldWireApiGatewayConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withApiGatewayConfig(cfg -> cfg.enabled(false)),
+                c -> c.getApiGatewayConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_APIGATEWAY_ENABLED", "false");
+    }
+
     // --- Cross-cutting configs (config/) ----------------------------------------------------------
 
     @Test

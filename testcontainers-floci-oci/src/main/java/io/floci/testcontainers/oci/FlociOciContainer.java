@@ -131,6 +131,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<NetworkingConfig> networkingConfig = registerServiceConfig(NetworkingConfig.builder().build());
     private final ServiceConfigRef<ArtifactsConfig> artifactsConfig = registerServiceConfig(ArtifactsConfig.builder().build());
     private final ServiceConfigRef<ContainerInstancesConfig> containerInstancesConfig = registerServiceConfig(ContainerInstancesConfig.builder().build());
+    private final ServiceConfigRef<ApiGatewayConfig> apiGatewayConfig = registerServiceConfig(ApiGatewayConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -978,5 +979,29 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withContainerInstancesConfig(Consumer<ContainerInstancesConfig.Builder> configurer) {
         return updateServiceConfig(containerInstancesConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI API Gateway configuration.
+     *
+     * @return the OCI API Gateway configuration
+     */
+    public ApiGatewayConfig getApiGatewayConfig() {
+        return apiGatewayConfig.get();
+    }
+
+    /**
+     * Configures OCI API Gateway.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withApiGatewayConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link ApiGatewayConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withApiGatewayConfig(Consumer<ApiGatewayConfig.Builder> configurer) {
+        return updateServiceConfig(apiGatewayConfig, configurer);
     }
 }
