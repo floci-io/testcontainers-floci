@@ -30,6 +30,8 @@ class RdsConfigTest {
         assertThat(config.isAuroraAutoPauseEnabled()).isTrue();
         assertThat(config.getAuroraResumeDelayMillis()).isEqualTo(0);
         assertThat(config.getExportStagingBucket()).isEqualTo("floci-rds-export-staging");
+        assertThat(config.isAdvertiseRequestedPort()).isFalse();
+        assertThat(config.isEndpointsInVpc()).isFalse();
     }
 
     @Test
@@ -51,6 +53,8 @@ class RdsConfigTest {
                 .auroraAutoPauseEnabled(false)
                 .auroraResumeDelayMillis(15000)
                 .exportStagingBucket("my-staging-bucket")
+                .advertiseRequestedPort(true)
+                .endpointsInVpc(true)
                 .build();
         assertThat(config.isEnabled()).isFalse();
         assertThat(config.isMock()).isTrue();
@@ -70,6 +74,8 @@ class RdsConfigTest {
         assertThat(config.isAuroraAutoPauseEnabled()).isFalse();
         assertThat(config.getAuroraResumeDelayMillis()).isEqualTo(15000);
         assertThat(config.getExportStagingBucket()).isEqualTo("my-staging-bucket");
+        assertThat(config.isAdvertiseRequestedPort()).isTrue();
+        assertThat(config.isEndpointsInVpc()).isTrue();
     }
 
     @Test
@@ -94,7 +100,9 @@ class RdsConfigTest {
                 .containsEntry("FLOCI_SERVICES_RDS_PROXY_MAX_CONNECTIONS", "100")
                 .containsEntry("FLOCI_SERVICES_RDS_AURORA_AUTO_PAUSE_ENABLED", "true")
                 .containsEntry("FLOCI_SERVICES_RDS_AURORA_RESUME_DELAY_MILLIS", "0")
-                .containsEntry("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET", "floci-rds-export-staging");
+                .containsEntry("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET", "floci-rds-export-staging")
+                .containsEntry("FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT", "false")
+                .containsEntry("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC", "false");
     }
 
     @Test
@@ -117,6 +125,8 @@ class RdsConfigTest {
                 .auroraAutoPauseEnabled(false)
                 .auroraResumeDelayMillis(15000)
                 .exportStagingBucket("my-staging-bucket")
+                .advertiseRequestedPort(true)
+                .endpointsInVpc(true)
                 .build()
                 .applyEnvVarsToContainer(container);
 
@@ -137,7 +147,9 @@ class RdsConfigTest {
                 .containsEntry("FLOCI_SERVICES_RDS_PROXY_MAX_CONNECTIONS", "20")
                 .containsEntry("FLOCI_SERVICES_RDS_AURORA_AUTO_PAUSE_ENABLED", "false")
                 .containsEntry("FLOCI_SERVICES_RDS_AURORA_RESUME_DELAY_MILLIS", "15000")
-                .containsEntry("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET", "my-staging-bucket");
+                .containsEntry("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET", "my-staging-bucket")
+                .containsEntry("FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT", "true")
+                .containsEntry("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC", "true");
     }
 
     @Test
@@ -147,6 +159,14 @@ class RdsConfigTest {
 
         assertThat(container.getEnvMap())
                 .containsEntry("FLOCI_SERVICES_RDS_ENABLED", "false")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_MOCK")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_PROXY_BASE_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_PROXY_MAX_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_DEFAULT_POSTGRES_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_DEFAULT_MYSQL_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_DEFAULT_MARIADB_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_DOCKER_NETWORK")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_ENDPOINT_HOST")
                 .doesNotContainKey("FLOCI_SERVICES_RDS_DEFAULT_SQL_SERVER_IMAGE")
                 .doesNotContainKey("FLOCI_SERVICES_RDS_IAM_TOKEN_ENDPOINT_BINDING")
                 .doesNotContainKey("FLOCI_SERVICES_RDS_PROXY_HANDSHAKE_TIMEOUT_MILLIS")
@@ -154,7 +174,9 @@ class RdsConfigTest {
                 .doesNotContainKey("FLOCI_SERVICES_RDS_PROXY_MAX_CONNECTIONS")
                 .doesNotContainKey("FLOCI_SERVICES_RDS_AURORA_AUTO_PAUSE_ENABLED")
                 .doesNotContainKey("FLOCI_SERVICES_RDS_AURORA_RESUME_DELAY_MILLIS")
-                .doesNotContainKey("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET");
+                .doesNotContainKey("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC");
     }
 
     @Test
@@ -206,6 +228,8 @@ class RdsConfigTest {
                 .auroraAutoPauseEnabled(false)
                 .auroraResumeDelayMillis(15000)
                 .exportStagingBucket("my-staging-bucket")
+                .advertiseRequestedPort(true)
+                .endpointsInVpc(true)
                 .build();
         RdsConfig copy = config.toBuilder().build();
         assertThat(copy.isEnabled()).isFalse();
@@ -225,6 +249,8 @@ class RdsConfigTest {
         assertThat(copy.isAuroraAutoPauseEnabled()).isFalse();
         assertThat(copy.getAuroraResumeDelayMillis()).isEqualTo(15000);
         assertThat(copy.getExportStagingBucket()).isEqualTo("my-staging-bucket");
+        assertThat(copy.isAdvertiseRequestedPort()).isTrue();
+        assertThat(copy.isEndpointsInVpc()).isTrue();
     }
 
     @Test

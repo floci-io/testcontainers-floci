@@ -29,6 +29,7 @@ class EcsConfigTest {
         assertThat(config.getTaskRoleCredentialsProxyImage()).isEqualTo("floci/network-helper:local");
         assertThat(config.isDynamicAwsvpcHostPorts()).isFalse();
         assertThat(config.getHostPortBindAddress()).isEqualTo("127.0.0.1");
+        assertThat(config.isSharedTaskNetwork()).isFalse();
         assertThat(config.isAllowPrivilegedContainers()).isFalse();
     }
 
@@ -51,6 +52,7 @@ class EcsConfigTest {
                 .taskRoleCredentialsProxyImage("floci/network-helper:1.0")
                 .dynamicAwsvpcHostPorts(true)
                 .hostPortBindAddress("0.0.0.0")
+                .sharedTaskNetwork(true)
                 .allowPrivilegedContainers(true)
                 .build();
         assertThat(config.isEnabled()).isFalse();
@@ -69,6 +71,7 @@ class EcsConfigTest {
         assertThat(config.getTaskRoleCredentialsProxyImage()).isEqualTo("floci/network-helper:1.0");
         assertThat(config.isDynamicAwsvpcHostPorts()).isTrue();
         assertThat(config.getHostPortBindAddress()).isEqualTo("0.0.0.0");
+        assertThat(config.isSharedTaskNetwork()).isTrue();
         assertThat(config.isAllowPrivilegedContainers()).isTrue();
     }
 
@@ -94,6 +97,7 @@ class EcsConfigTest {
                 .containsEntry("FLOCI_SERVICES_ECS_TASK_ROLE_CREDENTIALS_PROXY_IMAGE", "floci/network-helper:local")
                 .containsEntry("FLOCI_SERVICES_ECS_DYNAMIC_AWSVPC_HOST_PORTS", "false")
                 .containsEntry("FLOCI_SERVICES_ECS_HOST_PORT_BIND_ADDRESS", "127.0.0.1")
+                .containsEntry("FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK", "false")
                 .containsEntry("FLOCI_SERVICES_ECS_ALLOW_PRIVILEGED_CONTAINERS", "false");
     }
 
@@ -117,6 +121,7 @@ class EcsConfigTest {
                 .taskRoleCredentialsProxyImage("floci/network-helper:1.0")
                 .dynamicAwsvpcHostPorts(true)
                 .hostPortBindAddress("0.0.0.0")
+                .sharedTaskNetwork(true)
                 .allowPrivilegedContainers(true)
                 .build()
                 .applyEnvVarsToContainer(container);
@@ -138,6 +143,7 @@ class EcsConfigTest {
                 .containsEntry("FLOCI_SERVICES_ECS_TASK_ROLE_CREDENTIALS_PROXY_IMAGE", "floci/network-helper:1.0")
                 .containsEntry("FLOCI_SERVICES_ECS_DYNAMIC_AWSVPC_HOST_PORTS", "true")
                 .containsEntry("FLOCI_SERVICES_ECS_HOST_PORT_BIND_ADDRESS", "0.0.0.0")
+                .containsEntry("FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK", "true")
                 .containsEntry("FLOCI_SERVICES_ECS_ALLOW_PRIVILEGED_CONTAINERS", "true");
     }
 
@@ -148,6 +154,10 @@ class EcsConfigTest {
 
         assertThat(container.getEnvMap())
                 .containsEntry("FLOCI_SERVICES_ECS_ENABLED", "false")
+                .doesNotContainKey("FLOCI_SERVICES_ECS_MOCK")
+                .doesNotContainKey("FLOCI_SERVICES_ECS_DEFAULT_MEMORY_MB")
+                .doesNotContainKey("FLOCI_SERVICES_ECS_DEFAULT_CPU_UNITS")
+                .doesNotContainKey("FLOCI_SERVICES_ECS_DOCKER_NETWORK")
                 .doesNotContainKey("FLOCI_SERVICES_ECS_PUBLISH_AWSVPC_PORTS_TO_HOST")
                 .doesNotContainKey("FLOCI_SERVICES_ECS_HOST_VOLUME_ROOTS")
                 .doesNotContainKey("FLOCI_SERVICES_ECS_ALLOW_UNSAFE_HOST_VOLUMES")
@@ -159,6 +169,7 @@ class EcsConfigTest {
                 .doesNotContainKey("FLOCI_SERVICES_ECS_TASK_ROLE_CREDENTIALS_PROXY_IMAGE")
                 .doesNotContainKey("FLOCI_SERVICES_ECS_DYNAMIC_AWSVPC_HOST_PORTS")
                 .doesNotContainKey("FLOCI_SERVICES_ECS_HOST_PORT_BIND_ADDRESS")
+                .doesNotContainKey("FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK")
                 .doesNotContainKey("FLOCI_SERVICES_ECS_ALLOW_PRIVILEGED_CONTAINERS");
     }
 
@@ -181,6 +192,7 @@ class EcsConfigTest {
                 .taskRoleCredentialsProxyImage("floci/network-helper:1.0")
                 .dynamicAwsvpcHostPorts(true)
                 .hostPortBindAddress("0.0.0.0")
+                .sharedTaskNetwork(true)
                 .allowPrivilegedContainers(true)
                 .build();
         EcsConfig copy = config.toBuilder().build();
@@ -200,6 +212,7 @@ class EcsConfigTest {
         assertThat(copy.getTaskRoleCredentialsProxyImage()).isEqualTo("floci/network-helper:1.0");
         assertThat(copy.isDynamicAwsvpcHostPorts()).isTrue();
         assertThat(copy.getHostPortBindAddress()).isEqualTo("0.0.0.0");
+        assertThat(copy.isSharedTaskNetwork()).isTrue();
         assertThat(copy.isAllowPrivilegedContainers()).isTrue();
     }
 

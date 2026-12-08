@@ -37,7 +37,7 @@ class LambdaConfigTest {
         assertThat(config.getAsyncRetryDelaySeconds()).isEqualTo(60);
         assertThat(config.isHonourArchitectures()).isFalse();
         assertThat(config.getWarmPoolMaxPerFunction()).isEmpty();
-        assertThat(config.getWarmPoolMaxTotal()).isEqualTo(0);
+        assertThat(config.getWarmPoolMaxTotal()).isEqualTo(128);
         assertThat(config.getDockerFlags()).isEmpty();
         assertThat(config.isAcceptExternalLayerArns()).isFalse();
         assertThat(config.isReconcileContainersOnStartup()).isTrue();
@@ -148,7 +148,7 @@ class LambdaConfigTest {
                 .containsEntry("FLOCI_SERVICES_LAMBDA_ASYNC_RETRY_DELAY_SECONDS", "60")
                 .containsEntry("FLOCI_SERVICES_LAMBDA_HONOUR_ARCHITECTURES", "false")
                 .doesNotContainKey("FLOCI_SERVICES_LAMBDA_WARM_POOL_MAX_PER_FUNCTION")
-                .containsEntry("FLOCI_SERVICES_LAMBDA_WARM_POOL_MAX_TOTAL", "0")
+                .containsEntry("FLOCI_SERVICES_LAMBDA_WARM_POOL_MAX_TOTAL", "128")
                 .doesNotContainKey("FLOCI_SERVICES_LAMBDA_DOCKER_FLAGS")
                 .containsEntry("FLOCI_SERVICES_LAMBDA_ACCEPT_EXTERNAL_LAYER_ARNS", "false")
                 .containsEntry("FLOCI_SERVICES_LAMBDA_RECONCILE_CONTAINERS_ON_STARTUP", "true")

@@ -15,6 +15,7 @@ class ElbV2ConfigTest {
         assertThat(config.isMock()).isFalse();
         assertThat(config.isBackendKeepAlive()).isTrue();
         assertThat(config.getBackendKeepAliveTimeoutSeconds()).isEqualTo(60);
+        assertThat(config.getAlbZoneRule()).isEqualTo(ElbV2Config.AlbZoneRule.AWS);
     }
 
     @Test
@@ -24,11 +25,13 @@ class ElbV2ConfigTest {
                 .mock(true)
                 .backendKeepAlive(false)
                 .backendKeepAliveTimeoutSeconds(5)
+                .albZoneRule(ElbV2Config.AlbZoneRule.ALLOW_SINGLE_ZONE)
                 .build();
         assertThat(config.isEnabled()).isFalse();
         assertThat(config.isMock()).isTrue();
         assertThat(config.isBackendKeepAlive()).isFalse();
         assertThat(config.getBackendKeepAliveTimeoutSeconds()).isEqualTo(5);
+        assertThat(config.getAlbZoneRule()).isEqualTo(ElbV2Config.AlbZoneRule.ALLOW_SINGLE_ZONE);
     }
 
     @Test
@@ -40,7 +43,8 @@ class ElbV2ConfigTest {
                 .containsEntry("FLOCI_SERVICES_ELBV2_ENABLED", "true")
                 .containsEntry("FLOCI_SERVICES_ELBV2_MOCK", "false")
                 .containsEntry("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE", "true")
-                .containsEntry("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS", "60");
+                .containsEntry("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS", "60")
+                .containsEntry("FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE", "aws");
     }
 
     @Test
@@ -51,6 +55,7 @@ class ElbV2ConfigTest {
                 .mock(true)
                 .backendKeepAlive(false)
                 .backendKeepAliveTimeoutSeconds(5)
+                .albZoneRule(ElbV2Config.AlbZoneRule.ALLOW_SINGLE_ZONE)
                 .build()
                 .applyEnvVarsToContainer(container);
 
@@ -58,7 +63,8 @@ class ElbV2ConfigTest {
                 .containsEntry("FLOCI_SERVICES_ELBV2_ENABLED", "true")
                 .containsEntry("FLOCI_SERVICES_ELBV2_MOCK", "true")
                 .containsEntry("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE", "false")
-                .containsEntry("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS", "5");
+                .containsEntry("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS", "5")
+                .containsEntry("FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE", "allow-single-zone");
     }
 
     @Test
@@ -66,9 +72,12 @@ class ElbV2ConfigTest {
         GenericContainer<?> container = genericContainer();
         ElbV2Config.builder().enabled(false).build().applyEnvVarsToContainer(container);
 
-        assertThat(container.getEnvMap()).containsEntry("FLOCI_SERVICES_ELBV2_ENABLED", "false")
+        assertThat(container.getEnvMap())
+                .containsEntry("FLOCI_SERVICES_ELBV2_ENABLED", "false")
+                .doesNotContainKey("FLOCI_SERVICES_ELBV2_MOCK")
                 .doesNotContainKey("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE")
-                .doesNotContainKey("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS");
+                .doesNotContainKey("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS")
+                .doesNotContainKey("FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE");
     }
 
     @Test
@@ -103,6 +112,7 @@ class ElbV2ConfigTest {
                 .listenerPort(8080)
                 .backendKeepAlive(false)
                 .backendKeepAliveTimeoutSeconds(5)
+                .albZoneRule(ElbV2Config.AlbZoneRule.ALLOW_SINGLE_ZONE)
                 .build();
         ElbV2Config copy = config.toBuilder().build();
         assertThat(copy.isEnabled()).isFalse();
@@ -110,6 +120,7 @@ class ElbV2ConfigTest {
         assertThat(copy.getListenerPorts()).contains(8080);
         assertThat(copy.isBackendKeepAlive()).isFalse();
         assertThat(copy.getBackendKeepAliveTimeoutSeconds()).isEqualTo(5);
+        assertThat(copy.getAlbZoneRule()).isEqualTo(ElbV2Config.AlbZoneRule.ALLOW_SINGLE_ZONE);
     }
 
 }

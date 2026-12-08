@@ -187,6 +187,7 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     private final ServiceConfigRef<GuardDutyConfig> guardDutyConfig = registerServiceConfig(GuardDutyConfig.builder().build());
     private final ServiceConfigRef<CloudHsmV2Config> cloudHsmV2Config = registerServiceConfig(CloudHsmV2Config.builder().build());
     private final ServiceConfigRef<EmrServerlessConfig> emrServerlessConfig = registerServiceConfig(EmrServerlessConfig.builder().build());
+    private final ServiceConfigRef<EmrContainersConfig> emrContainersConfig = registerServiceConfig(EmrContainersConfig.builder().build());
     private final ServiceConfigRef<FisConfig> fisConfig = registerServiceConfig(FisConfig.builder().build());
     private final ServiceConfigRef<ConnectConfig> connectConfig = registerServiceConfig(ConnectConfig.builder().build());
     private final ServiceConfigRef<SsoAdminConfig> ssoAdminConfig = registerServiceConfig(SsoAdminConfig.builder().build());
@@ -2726,6 +2727,30 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
      */
     public FlociContainer withEmrServerlessConfig(Consumer<EmrServerlessConfig.Builder> configurer) {
         return updateServiceConfig(emrServerlessConfig, configurer);
+    }
+
+    /**
+     * EMR on EKS (EMR Containers)-specific settings.
+     *
+     * @return the EMR on EKS configuration
+     */
+    public EmrContainersConfig getEmrContainersConfig() {
+        return emrContainersConfig.get();
+    }
+
+    /**
+     * Configures EMR on EKS (EMR Containers)-specific settings.
+     *
+     * <pre>{@code
+     * new FlociContainer()
+     *     .withEmrContainersConfig(c -> c.jobRunDurationSeconds(5));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives an {@link EmrContainersConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociContainer withEmrContainersConfig(Consumer<EmrContainersConfig.Builder> configurer) {
+        return updateServiceConfig(emrContainersConfig, configurer);
     }
 
     /**

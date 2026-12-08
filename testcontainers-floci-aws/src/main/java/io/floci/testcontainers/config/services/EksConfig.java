@@ -30,10 +30,14 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
     private static final boolean DEFAULT_ECR_REGISTRY_MIRROR = true;
     private static final boolean DEFAULT_DISABLE_CNI = false;
     private static final boolean DEFAULT_DEFAULT_STORAGE_CLASS = false;
+    private static final String DEFAULT_BLOCK_STORAGE_PROVISIONER_IMAGE = "rancher/local-path-provisioner:v0.0.35";
+    private static final String DEFAULT_BLOCK_STORAGE_HELPER_IMAGE = "rancher/mirrored-library-busybox:1.37.0";
     private static final int DEFAULT_MAX_MEMORY_MIB = 0;
     private static final int DEFAULT_MAX_VCPUS = 0;
     private static final boolean DEFAULT_IMDS = false;
     private static final boolean DEFAULT_IMDS_POD_NETWORK = false;
+    private static final boolean DEFAULT_VPC_POD_NETWORK = false;
+    private static final int DEFAULT_VPC_POD_PREFIXES = 2;
     private static final boolean DEFAULT_IRSA_SIGNING_KEY = true;
     private static final boolean DEFAULT_POD_IDENTITY_WEBHOOK = true;
     private static final boolean DEFAULT_EMBEDDED_DNS = true;
@@ -50,11 +54,15 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
     private final boolean ecrRegistryMirror;
     private final boolean disableCni;
     private final boolean defaultStorageClass;
+    private final String blockStorageProvisionerImage;
+    private final String blockStorageHelperImage;
     private final int maxMemoryMib;
     private final int maxVcpus;
     private final String imageTemplate;
     private final boolean imds;
     private final boolean imdsPodNetwork;
+    private final boolean vpcPodNetwork;
+    private final int vpcPodPrefixes;
     private final boolean irsaSigningKey;
     private final boolean podIdentityWebhook;
     private final boolean embeddedDns;
@@ -75,11 +83,15 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
         this.ecrRegistryMirror = builder.ecrRegistryMirror;
         this.disableCni = builder.disableCni;
         this.defaultStorageClass = builder.defaultStorageClass;
+        this.blockStorageProvisionerImage = builder.blockStorageProvisionerImage;
+        this.blockStorageHelperImage = builder.blockStorageHelperImage;
         this.maxMemoryMib = builder.maxMemoryMib;
         this.maxVcpus = builder.maxVcpus;
         this.imageTemplate = builder.imageTemplate;
         this.imds = builder.imds;
         this.imdsPodNetwork = builder.imdsPodNetwork;
+        this.vpcPodNetwork = builder.vpcPodNetwork;
+        this.vpcPodPrefixes = builder.vpcPodPrefixes;
         this.irsaSigningKey = builder.irsaSigningKey;
         this.podIdentityWebhook = builder.podIdentityWebhook;
         this.embeddedDns = builder.embeddedDns;
@@ -201,9 +213,9 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
     /**
      * Returns whether each new k3s cluster gets a generated
      * {@code /etc/rancher/k3s/registries.yaml} that mirrors every ECR repository URI the
-     * emulator can mint to the registry container's in-network endpoint, so pods can pull images
-     * pushed to Floci ECR without any manual containerd configuration. Only takes effect when
-     * ECR is also enabled.
+     * emulator can mint, and the cluster's and default account's registry hosts as AWS names them,
+     * to the registry container's in-network endpoint, so pods can pull images pushed to Floci ECR
+     * without any manual containerd configuration. Only takes effect when ECR is also enabled.
      *
      * @return {@code true} if the ECR registry mirror is enabled
      */
@@ -240,6 +252,24 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
      */
     public boolean isDefaultStorageClass() {
         return defaultStorageClass;
+    }
+
+    /**
+     * Returns the local-path provisioner image that serves EKS Auto Mode block storage.
+     *
+     * @return the block storage provisioner image
+     */
+    public String getBlockStorageProvisionerImage() {
+        return blockStorageProvisionerImage;
+    }
+
+    /**
+     * Returns the image of the helper pods the block storage provisioner runs to create and remove volumes.
+     *
+     * @return the block storage helper image
+     */
+    public String getBlockStorageHelperImage() {
+        return blockStorageHelperImage;
     }
 
     /**
@@ -296,6 +326,24 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
      */
     public boolean isImdsPodNetwork() {
         return imdsPodNetwork;
+    }
+
+    /**
+     * Returns whether pods get addresses from IPv4 /28 prefixes of their node's subnet.
+     *
+     * @return {@code true} if pods get VPC addresses
+     */
+    public boolean isVpcPodNetwork() {
+        return vpcPodNetwork;
+    }
+
+    /**
+     * Returns how many /28 prefixes a node holds with the VPC pod network.
+     *
+     * @return the number of /28 prefixes per node
+     */
+    public int getVpcPodPrefixes() {
+        return vpcPodPrefixes;
     }
 
     /**
@@ -378,6 +426,8 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
             container.withEnv("FLOCI_SERVICES_EKS_ECR_REGISTRY_MIRROR", String.valueOf(ecrRegistryMirror));
             container.withEnv("FLOCI_SERVICES_EKS_DISABLE_CNI", String.valueOf(disableCni));
             container.withEnv("FLOCI_SERVICES_EKS_DEFAULT_STORAGE_CLASS", String.valueOf(defaultStorageClass));
+            container.withEnv("FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE", blockStorageProvisionerImage);
+            container.withEnv("FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE", blockStorageHelperImage);
 
             if (dockerNetwork != null) {
                 container.withEnv("FLOCI_SERVICES_EKS_DOCKER_NETWORK", dockerNetwork);
@@ -392,6 +442,8 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
 
             container.withEnv("FLOCI_SERVICES_EKS_IMDS", String.valueOf(imds));
             container.withEnv("FLOCI_SERVICES_EKS_IMDS_POD_NETWORK", String.valueOf(imdsPodNetwork));
+            container.withEnv("FLOCI_SERVICES_EKS_VPC_POD_NETWORK", String.valueOf(vpcPodNetwork));
+            container.withEnv("FLOCI_SERVICES_EKS_VPC_POD_PREFIXES", String.valueOf(vpcPodPrefixes));
             container.withEnv("FLOCI_SERVICES_EKS_IRSA_SIGNING_KEY", String.valueOf(irsaSigningKey));
             container.withEnv("FLOCI_SERVICES_EKS_POD_IDENTITY_WEBHOOK", String.valueOf(podIdentityWebhook));
             container.withEnv("FLOCI_SERVICES_EKS_EMBEDDED_DNS", String.valueOf(embeddedDns));
@@ -437,11 +489,15 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
         private boolean ecrRegistryMirror = DEFAULT_ECR_REGISTRY_MIRROR;
         private boolean disableCni = DEFAULT_DISABLE_CNI;
         private boolean defaultStorageClass = DEFAULT_DEFAULT_STORAGE_CLASS;
+        private String blockStorageProvisionerImage = DEFAULT_BLOCK_STORAGE_PROVISIONER_IMAGE;
+        private String blockStorageHelperImage = DEFAULT_BLOCK_STORAGE_HELPER_IMAGE;
         private int maxMemoryMib = DEFAULT_MAX_MEMORY_MIB;
         private int maxVcpus = DEFAULT_MAX_VCPUS;
         private String imageTemplate;
         private boolean imds = DEFAULT_IMDS;
         private boolean imdsPodNetwork = DEFAULT_IMDS_POD_NETWORK;
+        private boolean vpcPodNetwork = DEFAULT_VPC_POD_NETWORK;
+        private int vpcPodPrefixes = DEFAULT_VPC_POD_PREFIXES;
         private boolean irsaSigningKey = DEFAULT_IRSA_SIGNING_KEY;
         private boolean podIdentityWebhook = DEFAULT_POD_IDENTITY_WEBHOOK;
         private boolean embeddedDns = DEFAULT_EMBEDDED_DNS;
@@ -471,11 +527,15 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
             this.ecrRegistryMirror = instance.isEcrRegistryMirror();
             this.disableCni = instance.isDisableCni();
             this.defaultStorageClass = instance.isDefaultStorageClass();
+            this.blockStorageProvisionerImage = instance.getBlockStorageProvisionerImage();
+            this.blockStorageHelperImage = instance.getBlockStorageHelperImage();
             this.maxMemoryMib = instance.getMaxMemoryMib();
             this.maxVcpus = instance.getMaxVcpus();
             this.imageTemplate = instance.getImageTemplate().orElse(null);
             this.imds = instance.isImds();
             this.imdsPodNetwork = instance.isImdsPodNetwork();
+            this.vpcPodNetwork = instance.isVpcPodNetwork();
+            this.vpcPodPrefixes = instance.getVpcPodPrefixes();
             this.irsaSigningKey = instance.isIrsaSigningKey();
             this.podIdentityWebhook = instance.isPodIdentityWebhook();
             this.embeddedDns = instance.isEmbeddedDns();
@@ -573,9 +633,10 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
         /**
          * Controls whether each new k3s cluster gets a generated
          * {@code /etc/rancher/k3s/registries.yaml} that mirrors every ECR repository URI the
-         * emulator can mint to the registry container's in-network endpoint, so pods can pull
-         * images pushed to Floci ECR without any manual containerd configuration. Only takes
-         * effect when ECR is also enabled.
+         * emulator can mint, and the cluster's and default account's registry hosts as AWS names
+         * them, to the registry container's in-network endpoint, so pods can pull images pushed to
+         * Floci ECR without any manual containerd configuration. Only takes effect when ECR is also
+         * enabled.
          *
          * @param ecrRegistryMirror {@code true} to enable the ECR registry mirror (default {@value DEFAULT_ECR_REGISTRY_MIRROR})
          * @return this builder
@@ -618,6 +679,31 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
          */
         public Builder defaultStorageClass(boolean defaultStorageClass) {
             this.defaultStorageClass = defaultStorageClass;
+            return this;
+        }
+
+        /**
+         * Sets the local-path provisioner image that serves EKS Auto Mode block storage: while a cluster's
+         * {@code storageConfig.blockStorage} is enabled, claims of a StorageClass whose provisioner is
+         * {@code ebs.csi.eks.amazonaws.com} are provisioned from the node's disk by it. The default is the version
+         * k3s v1.36.0+k3s1 bundles.
+         *
+         * @param blockStorageProvisionerImage the block storage provisioner image (default {@value DEFAULT_BLOCK_STORAGE_PROVISIONER_IMAGE})
+         * @return this builder
+         */
+        public Builder blockStorageProvisionerImage(String blockStorageProvisionerImage) {
+            this.blockStorageProvisionerImage = blockStorageProvisionerImage;
+            return this;
+        }
+
+        /**
+         * Sets the image of the helper pods that the block storage provisioner runs to create and remove volumes.
+         *
+         * @param blockStorageHelperImage the block storage helper image (default {@value DEFAULT_BLOCK_STORAGE_HELPER_IMAGE})
+         * @return this builder
+         */
+        public Builder blockStorageHelperImage(String blockStorageHelperImage) {
+            this.blockStorageHelperImage = blockStorageHelperImage;
             return this;
         }
 
@@ -684,6 +770,32 @@ public class EksConfig extends AbstractServiceConfig<EksConfig.Builder> {
          */
         public Builder imdsPodNetwork(boolean imdsPodNetwork) {
             this.imdsPodNetwork = imdsPodNetwork;
+            return this;
+        }
+
+        /**
+         * Sets whether pods get addresses from IPv4 /28 prefixes of their node's subnet, which the node holds on its
+         * network interface, as the Amazon VPC CNI plugin's prefix delegation assigns them, instead of k3s's own pod
+         * network. A node needs an address in a Docker-backed subnet for it.
+         *
+         * @param vpcPodNetwork {@code true} to give pods VPC addresses (default {@value DEFAULT_VPC_POD_NETWORK})
+         * @return this builder
+         */
+        public Builder vpcPodNetwork(boolean vpcPodNetwork) {
+            this.vpcPodNetwork = vpcPodNetwork;
+            return this;
+        }
+
+        /**
+         * Sets how many /28 prefixes a node holds with {@link #vpcPodNetwork(boolean)}: two by default, as a node
+         * running pods holds under the VPC CNI's default {@code WARM_PREFIX_TARGET} of one. With the VPC pod network
+         * on, Floci refuses to start unless it is between 1 and 16.
+         *
+         * @param vpcPodPrefixes the number of /28 prefixes per node (default {@value DEFAULT_VPC_POD_PREFIXES})
+         * @return this builder
+         */
+        public Builder vpcPodPrefixes(int vpcPodPrefixes) {
+            this.vpcPodPrefixes = vpcPodPrefixes;
             return this;
         }
 

@@ -18,6 +18,7 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
     private static final int DEFAULT_PRESIGN_EXPIRY_SECONDS = 3600;
     private static final boolean DEFAULT_ENFORCE_AUTH = false;
     private static final boolean DEFAULT_GLOBAL_BUCKET_NAMESPACE = false;
+    private static final boolean DEFAULT_REGION_REDIRECT = true;
     private static final boolean DEFAULT_LIFECYCLE_SWEEP_ENABLED = true;
     private static final long DEFAULT_LIFECYCLE_SWEEP_INTERVAL_SECONDS = 60;
     private static final long DEFAULT_RESTORE_COMPLETION_DELAY_SECONDS = 0L;
@@ -25,6 +26,7 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
     private final int defaultPresignExpirySeconds;
     private final boolean enforceAuth;
     private final boolean globalBucketNamespace;
+    private final boolean regionRedirect;
     private final boolean lifecycleSweepEnabled;
     private final long lifecycleSweepIntervalSeconds;
     private final long restoreCompletionDelaySeconds;
@@ -34,6 +36,7 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
         this.defaultPresignExpirySeconds = builder.defaultPresignExpirySeconds;
         this.enforceAuth = builder.enforceAuth;
         this.globalBucketNamespace = builder.globalBucketNamespace;
+        this.regionRedirect = builder.regionRedirect;
         this.lifecycleSweepEnabled = builder.lifecycleSweepEnabled;
         this.lifecycleSweepIntervalSeconds = builder.lifecycleSweepIntervalSeconds;
         this.restoreCompletionDelaySeconds = builder.restoreCompletionDelaySeconds;
@@ -88,6 +91,16 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
     }
 
     /**
+     * Returns whether a SigV4 request signed for a Region other than its bucket's is answered with S3's
+     * {@code 301 PermanentRedirect} and the bucket's Region in {@code x-amz-bucket-region}.
+     *
+     * @return {@code true} if requests signed for another Region are redirected
+     */
+    public boolean isRegionRedirect() {
+        return regionRedirect;
+    }
+
+    /**
      * Returns whether the background sweep applying bucket lifecycle expiration rules
      * (Expiration, NoncurrentVersionExpiration, AbortIncompleteMultipartUpload) runs.
      *
@@ -123,6 +136,7 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
             container.withEnv("FLOCI_SERVICES_S3_DEFAULT_PRESIGN_EXPIRY_SECONDS", String.valueOf(defaultPresignExpirySeconds));
             container.withEnv("FLOCI_SERVICES_S3_ENFORCE_AUTH", String.valueOf(enforceAuth));
             container.withEnv("FLOCI_SERVICES_S3_GLOBAL_BUCKET_NAMESPACE", String.valueOf(globalBucketNamespace));
+            container.withEnv("FLOCI_SERVICES_S3_REGION_REDIRECT", String.valueOf(regionRedirect));
             container.withEnv("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_ENABLED", String.valueOf(lifecycleSweepEnabled));
             container.withEnv("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_INTERVAL_SECONDS", String.valueOf(lifecycleSweepIntervalSeconds));
             container.withEnv("FLOCI_SERVICES_S3_RESTORE_COMPLETION_DELAY_SECONDS", String.valueOf(restoreCompletionDelaySeconds));
@@ -137,6 +151,7 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
         private int defaultPresignExpirySeconds = DEFAULT_PRESIGN_EXPIRY_SECONDS;
         private boolean enforceAuth = DEFAULT_ENFORCE_AUTH;
         private boolean globalBucketNamespace = DEFAULT_GLOBAL_BUCKET_NAMESPACE;
+        private boolean regionRedirect = DEFAULT_REGION_REDIRECT;
         private boolean lifecycleSweepEnabled = DEFAULT_LIFECYCLE_SWEEP_ENABLED;
         private long lifecycleSweepIntervalSeconds = DEFAULT_LIFECYCLE_SWEEP_INTERVAL_SECONDS;
         private long restoreCompletionDelaySeconds = DEFAULT_RESTORE_COMPLETION_DELAY_SECONDS;
@@ -155,6 +170,7 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
             this.defaultPresignExpirySeconds = instance.getDefaultPresignExpirySeconds();
             this.enforceAuth = instance.isEnforceAuth();
             this.globalBucketNamespace = instance.isGlobalBucketNamespace();
+            this.regionRedirect = instance.isRegionRedirect();
             this.lifecycleSweepEnabled = instance.isLifecycleSweepEnabled();
             this.lifecycleSweepIntervalSeconds = instance.getLifecycleSweepIntervalSeconds();
             this.restoreCompletionDelaySeconds = instance.getRestoreCompletionDelaySeconds();
@@ -194,6 +210,19 @@ public class S3Config extends AbstractServiceConfig<S3Config.Builder> {
          */
         public Builder globalBucketNamespace(boolean globalBucketNamespace) {
             this.globalBucketNamespace = globalBucketNamespace;
+            return this;
+        }
+
+        /**
+         * Sets whether a SigV4 request signed for a Region other than its bucket's is answered with S3's
+         * {@code 301 PermanentRedirect} and the bucket's Region in {@code x-amz-bucket-region}, as AWS does.
+         * When off, every bucket is served from every Region.
+         *
+         * @param regionRedirect {@code true} to redirect requests signed for another Region (default {@value DEFAULT_REGION_REDIRECT})
+         * @return this builder
+         */
+        public Builder regionRedirect(boolean regionRedirect) {
+            this.regionRedirect = regionRedirect;
             return this;
         }
 

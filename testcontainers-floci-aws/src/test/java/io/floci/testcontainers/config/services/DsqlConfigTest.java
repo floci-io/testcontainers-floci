@@ -17,6 +17,12 @@ class DsqlConfigTest {
         assertThat(config.getEndpointSuffix()).isEqualTo("localhost.floci.io");
         assertThat(config.getImage()).isEqualTo("postgres:16-alpine");
         assertThat(config.getDockerNetwork()).isEmpty();
+        assertThat(config.getBackend()).isEqualTo(DsqlConfig.Backend.DOCKER);
+        assertThat(config.getExternalHost()).isEmpty();
+        assertThat(config.getExternalPort()).isEqualTo(5432);
+        assertThat(config.getExternalDatabase()).isEqualTo("postgres");
+        assertThat(config.getExternalUsername()).isEqualTo("postgres");
+        assertThat(config.getExternalPassword()).isEmpty();
     }
 
     @Test
@@ -28,6 +34,12 @@ class DsqlConfigTest {
                 .endpointSuffix("dsql.example.test")
                 .image("postgres:16")
                 .dockerNetwork("my-dsql-network")
+                .backend(DsqlConfig.Backend.EXTERNAL)
+                .externalHost("postgres.internal")
+                .externalPort(15432)
+                .externalDatabase("maintenance")
+                .externalUsername("floci")
+                .externalPassword("secret")
                 .build();
         assertThat(config.isEnabled()).isFalse();
         assertThat(config.isMock()).isTrue();
@@ -35,6 +47,12 @@ class DsqlConfigTest {
         assertThat(config.getEndpointSuffix()).isEqualTo("dsql.example.test");
         assertThat(config.getImage()).isEqualTo("postgres:16");
         assertThat(config.getDockerNetwork()).contains("my-dsql-network");
+        assertThat(config.getBackend()).isEqualTo(DsqlConfig.Backend.EXTERNAL);
+        assertThat(config.getExternalHost()).contains("postgres.internal");
+        assertThat(config.getExternalPort()).isEqualTo(15432);
+        assertThat(config.getExternalDatabase()).isEqualTo("maintenance");
+        assertThat(config.getExternalUsername()).isEqualTo("floci");
+        assertThat(config.getExternalPassword()).contains("secret");
     }
 
     @Test
@@ -47,7 +65,13 @@ class DsqlConfigTest {
                 .containsEntry("FLOCI_SERVICES_DSQL_PORT", "5432")
                 .containsEntry("FLOCI_SERVICES_DSQL_ENDPOINT_SUFFIX", "localhost.floci.io")
                 .containsEntry("FLOCI_SERVICES_DSQL_IMAGE", "postgres:16-alpine")
-                .doesNotContainKey("FLOCI_SERVICES_DSQL_DOCKER_NETWORK");
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_DOCKER_NETWORK")
+                .containsEntry("FLOCI_SERVICES_DSQL_BACKEND", "docker")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_HOST")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_PORT", "5432")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_DATABASE", "postgres")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_USERNAME", "postgres")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_PASSWORD");
     }
 
     @Test
@@ -59,6 +83,12 @@ class DsqlConfigTest {
                 .endpointSuffix("dsql.example.test")
                 .image("postgres:16")
                 .dockerNetwork("my-dsql-network")
+                .backend(DsqlConfig.Backend.EXTERNAL)
+                .externalHost("postgres.internal")
+                .externalPort(15432)
+                .externalDatabase("maintenance")
+                .externalUsername("floci")
+                .externalPassword("secret")
                 .build()
                 .applyEnvVarsToContainer(container);
 
@@ -68,7 +98,13 @@ class DsqlConfigTest {
                 .containsEntry("FLOCI_SERVICES_DSQL_PORT", "15432")
                 .containsEntry("FLOCI_SERVICES_DSQL_ENDPOINT_SUFFIX", "dsql.example.test")
                 .containsEntry("FLOCI_SERVICES_DSQL_IMAGE", "postgres:16")
-                .containsEntry("FLOCI_SERVICES_DSQL_DOCKER_NETWORK", "my-dsql-network");
+                .containsEntry("FLOCI_SERVICES_DSQL_DOCKER_NETWORK", "my-dsql-network")
+                .containsEntry("FLOCI_SERVICES_DSQL_BACKEND", "external")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_HOST", "postgres.internal")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_PORT", "15432")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_DATABASE", "maintenance")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_USERNAME", "floci")
+                .containsEntry("FLOCI_SERVICES_DSQL_EXTERNAL_PASSWORD", "secret");
     }
 
     @Test
@@ -76,12 +112,19 @@ class DsqlConfigTest {
         GenericContainer<?> container = genericContainer();
         DsqlConfig.builder().enabled(false).build().applyEnvVarsToContainer(container);
 
-        assertThat(container.getEnvMap()).containsEntry("FLOCI_SERVICES_DSQL_ENABLED", "false")
+        assertThat(container.getEnvMap())
+                .containsEntry("FLOCI_SERVICES_DSQL_ENABLED", "false")
                 .doesNotContainKey("FLOCI_SERVICES_DSQL_MOCK")
                 .doesNotContainKey("FLOCI_SERVICES_DSQL_PORT")
                 .doesNotContainKey("FLOCI_SERVICES_DSQL_ENDPOINT_SUFFIX")
                 .doesNotContainKey("FLOCI_SERVICES_DSQL_IMAGE")
-                .doesNotContainKey("FLOCI_SERVICES_DSQL_DOCKER_NETWORK");
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_DOCKER_NETWORK")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_BACKEND")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_HOST")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_DATABASE")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_USERNAME")
+                .doesNotContainKey("FLOCI_SERVICES_DSQL_EXTERNAL_PASSWORD");
     }
 
     @Test
@@ -93,6 +136,12 @@ class DsqlConfigTest {
                 .endpointSuffix("dsql.example.test")
                 .image("postgres:16")
                 .dockerNetwork("my-dsql-network")
+                .backend(DsqlConfig.Backend.EXTERNAL)
+                .externalHost("postgres.internal")
+                .externalPort(15432)
+                .externalDatabase("maintenance")
+                .externalUsername("floci")
+                .externalPassword("secret")
                 .build();
         DsqlConfig copy = config.toBuilder().build();
         assertThat(copy.isEnabled()).isFalse();
@@ -101,6 +150,12 @@ class DsqlConfigTest {
         assertThat(copy.getEndpointSuffix()).isEqualTo("dsql.example.test");
         assertThat(copy.getImage()).isEqualTo("postgres:16");
         assertThat(copy.getDockerNetwork()).contains("my-dsql-network");
+        assertThat(copy.getBackend()).isEqualTo(DsqlConfig.Backend.EXTERNAL);
+        assertThat(copy.getExternalHost()).contains("postgres.internal");
+        assertThat(copy.getExternalPort()).isEqualTo(15432);
+        assertThat(copy.getExternalDatabase()).isEqualTo("maintenance");
+        assertThat(copy.getExternalUsername()).isEqualTo("floci");
+        assertThat(copy.getExternalPassword()).contains("secret");
     }
 
     @Test
@@ -123,10 +178,11 @@ class DsqlConfigTest {
     }
 
     @Test
-    void shouldRequireDockerSocketOnlyWhenEnabledAndNotMocked() {
+    void shouldRequireDockerSocketOnlyWhenEnabledNotMockedAndOnDockerBackend() {
         assertThat(DsqlConfig.builder().build().requiresDockerSocket()).isTrue();
         assertThat(DsqlConfig.builder().enabled(false).build().requiresDockerSocket()).isFalse();
         assertThat(DsqlConfig.builder().mock(true).build().requiresDockerSocket()).isFalse();
+        assertThat(DsqlConfig.builder().backend(DsqlConfig.Backend.EXTERNAL).build().requiresDockerSocket()).isFalse();
     }
 
 }

@@ -2,6 +2,7 @@ package io.floci.testcontainers.config.services;
 
 import org.testcontainers.containers.Container;
 
+import java.util.Locale;
 import java.util.Optional;
 
 /**
@@ -20,12 +21,22 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
     private static final int DEFAULT_PORT = 5432;
     private static final String DEFAULT_ENDPOINT_SUFFIX = "localhost.floci.io";
     private static final String DEFAULT_IMAGE = "postgres:16-alpine";
+    private static final Backend DEFAULT_BACKEND = Backend.DOCKER;
+    private static final int DEFAULT_EXTERNAL_PORT = 5432;
+    private static final String DEFAULT_EXTERNAL_DATABASE = "postgres";
+    private static final String DEFAULT_EXTERNAL_USERNAME = "postgres";
 
     private final boolean mock;
     private final int port;
     private final String endpointSuffix;
     private final String image;
     private final String dockerNetwork;
+    private final Backend backend;
+    private final String externalHost;
+    private final int externalPort;
+    private final String externalDatabase;
+    private final String externalUsername;
+    private final String externalPassword;
 
     private DsqlConfig(Builder builder) {
         super(builder);
@@ -34,6 +45,12 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
         this.endpointSuffix = builder.endpointSuffix;
         this.image = builder.image;
         this.dockerNetwork = builder.dockerNetwork;
+        this.backend = builder.backend;
+        this.externalHost = builder.externalHost;
+        this.externalPort = builder.externalPort;
+        this.externalDatabase = builder.externalDatabase;
+        this.externalUsername = builder.externalUsername;
+        this.externalPassword = builder.externalPassword;
     }
 
     /**
@@ -109,6 +126,60 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
         return Optional.ofNullable(dockerNetwork);
     }
 
+    /**
+     * Returns where cluster databases live.
+     *
+     * @return the backend of cluster databases
+     */
+    public Backend getBackend() {
+        return backend;
+    }
+
+    /**
+     * Returns the host of the PostgreSQL server of the {@code external} backend.
+     *
+     * @return the host of the external PostgreSQL server, or {@link Optional#empty()} if not configured
+     */
+    public Optional<String> getExternalHost() {
+        return Optional.ofNullable(externalHost);
+    }
+
+    /**
+     * Returns the port of the PostgreSQL server of the {@code external} backend.
+     *
+     * @return the port of the external PostgreSQL server
+     */
+    public int getExternalPort() {
+        return externalPort;
+    }
+
+    /**
+     * Returns the maintenance database Floci connects to on the external PostgreSQL server.
+     *
+     * @return the maintenance database of the external PostgreSQL server
+     */
+    public String getExternalDatabase() {
+        return externalDatabase;
+    }
+
+    /**
+     * Returns the role Floci connects to the external PostgreSQL server as.
+     *
+     * @return the role Floci connects as
+     */
+    public String getExternalUsername() {
+        return externalUsername;
+    }
+
+    /**
+     * Returns the password of the role Floci connects to the external PostgreSQL server as.
+     *
+     * @return the password of the external PostgreSQL role, or {@link Optional#empty()} if not configured
+     */
+    public Optional<String> getExternalPassword() {
+        return Optional.ofNullable(externalPassword);
+    }
+
     @Override
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_SERVICES_DSQL_ENABLED", String.valueOf(isEnabled()));
@@ -121,6 +192,16 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
 
             if (dockerNetwork != null) {
                 container.withEnv("FLOCI_SERVICES_DSQL_DOCKER_NETWORK", dockerNetwork);
+            }
+            container.withEnv("FLOCI_SERVICES_DSQL_BACKEND", backend.name().toLowerCase(Locale.ROOT));
+            if (externalHost != null) {
+                container.withEnv("FLOCI_SERVICES_DSQL_EXTERNAL_HOST", externalHost);
+            }
+            container.withEnv("FLOCI_SERVICES_DSQL_EXTERNAL_PORT", String.valueOf(externalPort));
+            container.withEnv("FLOCI_SERVICES_DSQL_EXTERNAL_DATABASE", externalDatabase);
+            container.withEnv("FLOCI_SERVICES_DSQL_EXTERNAL_USERNAME", externalUsername);
+            if (externalPassword != null) {
+                container.withEnv("FLOCI_SERVICES_DSQL_EXTERNAL_PASSWORD", externalPassword);
             }
         }
     }
@@ -137,12 +218,22 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
     }
 
     /**
-     * Returns {@code true} while enabled and not mocked, since each cluster's database runs in a PostgreSQL
-     * container.
+     * Returns {@code true} while enabled, not mocked and on the {@link Backend#DOCKER docker} backend, since then
+     * each cluster's database runs in a PostgreSQL container.
      */
     @Override
     public boolean requiresDockerSocket() {
-        return isEnabled() && !mock;
+        return isEnabled() && !mock && backend == Backend.DOCKER;
+    }
+
+    /**
+     * Where cluster databases live, see {@link Builder#backend(Backend)}.
+     */
+    public enum Backend {
+        /** A PostgreSQL container per cluster. */
+        DOCKER,
+        /** One PostgreSQL server that already runs, see {@link Builder#externalHost(String)}. */
+        EXTERNAL
     }
 
     /**
@@ -155,6 +246,12 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
         private String endpointSuffix = DEFAULT_ENDPOINT_SUFFIX;
         private String image = DEFAULT_IMAGE;
         private String dockerNetwork;
+        private Backend backend = DEFAULT_BACKEND;
+        private String externalHost;
+        private int externalPort = DEFAULT_EXTERNAL_PORT;
+        private String externalDatabase = DEFAULT_EXTERNAL_DATABASE;
+        private String externalUsername = DEFAULT_EXTERNAL_USERNAME;
+        private String externalPassword;
 
         private Builder() {
             // Allow instantiation only via DsqlConfig.builder()
@@ -172,6 +269,12 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
             this.endpointSuffix = instance.getEndpointSuffix();
             this.image = instance.getImage();
             this.dockerNetwork = instance.getDockerNetwork().orElse(null);
+            this.backend = instance.getBackend();
+            this.externalHost = instance.getExternalHost().orElse(null);
+            this.externalPort = instance.getExternalPort();
+            this.externalDatabase = instance.getExternalDatabase();
+            this.externalUsername = instance.getExternalUsername();
+            this.externalPassword = instance.getExternalPassword().orElse(null);
         }
 
         /**
@@ -234,6 +337,77 @@ public class DsqlConfig extends AbstractServiceConfig<DsqlConfig.Builder> {
          */
         public Builder dockerNetwork(String dockerNetwork) {
             this.dockerNetwork = dockerNetwork;
+            return this;
+        }
+
+        /**
+         * Sets where cluster databases live: {@link Backend#DOCKER} runs a PostgreSQL container per cluster,
+         * {@link Backend#EXTERNAL} uses one PostgreSQL server that already runs, set with {@link #externalHost(String)}
+         * and the other {@code external*} properties. Only the {@code docker} backend needs the Docker socket.
+         *
+         * @param backend the backend of cluster databases (default {@link Backend#DOCKER})
+         * @return this builder
+         */
+        public Builder backend(Backend backend) {
+            this.backend = backend;
+            return this;
+        }
+
+        /**
+         * Sets the host of the PostgreSQL server of the {@link Backend#EXTERNAL external} backend; required with that
+         * backend.
+         *
+         * @param externalHost the host of the external PostgreSQL server, or {@code null} to use Floci's default
+         * @return this builder
+         */
+        public Builder externalHost(String externalHost) {
+            this.externalHost = externalHost;
+            return this;
+        }
+
+        /**
+         * Sets the port of the PostgreSQL server of the {@link Backend#EXTERNAL external} backend.
+         *
+         * @param externalPort the port of the external PostgreSQL server (default {@value DEFAULT_EXTERNAL_PORT})
+         * @return this builder
+         */
+        public Builder externalPort(int externalPort) {
+            this.externalPort = externalPort;
+            return this;
+        }
+
+        /**
+         * Sets the maintenance database Floci connects to on the external PostgreSQL server in order to create, and
+         * later drop, each cluster's own database and roles.
+         *
+         * @param externalDatabase the maintenance database of the external PostgreSQL server (default {@value DEFAULT_EXTERNAL_DATABASE})
+         * @return this builder
+         */
+        public Builder externalDatabase(String externalDatabase) {
+            this.externalDatabase = externalDatabase;
+            return this;
+        }
+
+        /**
+         * Sets the role Floci connects to the external PostgreSQL server as. It must be a superuser: Floci installs
+         * event triggers and creates each cluster's database and roles.
+         *
+         * @param externalUsername the role Floci connects as (default {@value DEFAULT_EXTERNAL_USERNAME})
+         * @return this builder
+         */
+        public Builder externalUsername(String externalUsername) {
+            this.externalUsername = externalUsername;
+            return this;
+        }
+
+        /**
+         * Sets the password of {@link #externalUsername(String)}; none when the server trusts the connection.
+         *
+         * @param externalPassword the password of the external PostgreSQL role, or {@code null} to use Floci's default
+         * @return this builder
+         */
+        public Builder externalPassword(String externalPassword) {
+            this.externalPassword = externalPassword;
             return this;
         }
 

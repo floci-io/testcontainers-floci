@@ -2,6 +2,7 @@ package io.floci.testcontainers.config.services;
 
 import org.testcontainers.containers.Container;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -27,6 +28,14 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
     private static final int DEFAULT_YARN_NODE_MEMORY_MB = 4096;
     private static final int DEFAULT_YARN_NODE_VCORES = 4;
     private static final int DEFAULT_YARN_MAX_WORKER_NODES = 4;
+    private static final boolean DEFAULT_PIG_ENABLED = false;
+    private static final List<String> DEFAULT_PIG_URLS = List.of(
+            "https://dlcdn.apache.org/pig/pig-0.18.0/pig-0.18.0.tar.gz",
+            "https://archive.apache.org/dist/pig/pig-0.18.0/pig-0.18.0.tar.gz");
+    private static final String DEFAULT_PIG_SHA256 = "6845adb936a3c3bcc71451765953cae4103e410ba2f6c5a47cc9becade0a434a";
+    private static final boolean DEFAULT_TRINO_ENABLED = false;
+    private static final String DEFAULT_TRINO_IMAGE = "trinodb/trino:%s";
+    private static final int DEFAULT_TRINO_MEMORY_MB = 2048;
     private static final boolean DEFAULT_RECONCILE_CONTAINERS_ON_STARTUP = true;
 
     private final String defaultReleaseLabel;
@@ -40,6 +49,12 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
     private final int yarnNodeMemoryMb;
     private final int yarnNodeVcores;
     private final int yarnMaxWorkerNodes;
+    private final boolean pigEnabled;
+    private final List<String> pigUrls;
+    private final String pigSha256;
+    private final boolean trinoEnabled;
+    private final String trinoImage;
+    private final int trinoMemoryMb;
     private final boolean reconcileContainersOnStartup;
 
     private EmrConfig(Builder builder) {
@@ -55,6 +70,12 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
         this.yarnNodeMemoryMb = builder.yarnNodeMemoryMb;
         this.yarnNodeVcores = builder.yarnNodeVcores;
         this.yarnMaxWorkerNodes = builder.yarnMaxWorkerNodes;
+        this.pigEnabled = builder.pigEnabled;
+        this.pigUrls = builder.pigUrls;
+        this.pigSha256 = builder.pigSha256;
+        this.trinoEnabled = builder.trinoEnabled;
+        this.trinoImage = builder.trinoImage;
+        this.trinoMemoryMb = builder.trinoMemoryMb;
         this.reconcileContainersOnStartup = builder.reconcileContainersOnStartup;
     }
 
@@ -192,6 +213,60 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
     }
 
     /**
+     * Returns whether a {@code docker} cluster whose {@code Applications} name Pig runs its Pig steps on Apache Pig.
+     *
+     * @return {@code true} if Apache Pig is added to {@code docker} clusters that name it
+     */
+    public boolean isPigEnabled() {
+        return pigEnabled;
+    }
+
+    /**
+     * Returns where Floci downloads Apache Pig's binary distribution from, the first that answers.
+     *
+     * @return the download URLs of Apache Pig's binary distribution
+     */
+    public List<String> getPigUrls() {
+        return pigUrls;
+    }
+
+    /**
+     * Returns the SHA-256 of the Apache Pig distribution the download URLs name.
+     *
+     * @return the SHA-256 of the Apache Pig distribution
+     */
+    public String getPigSha256() {
+        return pigSha256;
+    }
+
+    /**
+     * Returns whether a {@code docker} cluster whose {@code Applications} name Trino runs Trino's coordinator.
+     *
+     * @return {@code true} if Trino runs on {@code docker} clusters that name it
+     */
+    public boolean isTrinoEnabled() {
+        return trinoEnabled;
+    }
+
+    /**
+     * Returns the image Trino runs from, {@code %s} standing for the Trino version of the cluster's release.
+     *
+     * @return the Trino image template
+     */
+    public String getTrinoImage() {
+        return trinoImage;
+    }
+
+    /**
+     * Returns the memory, in MiB, of the container Trino runs in.
+     *
+     * @return the memory of the Trino container in MiB
+     */
+    public int getTrinoMemoryMb() {
+        return trinoMemoryMb;
+    }
+
+    /**
      * Returns whether Floci removes, in the {@code docker} runner mode, the EMR step driver and bootstrap containers a previous run of the same Floci left on the Docker daemon when the EMR service starts.
      *
      * <p>Turn it off when two Floci instances share a daemon with the same port and no resource namespace.
@@ -228,6 +303,12 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
             container.withEnv("FLOCI_SERVICES_EMR_YARN_NODE_MEMORY_MB", String.valueOf(yarnNodeMemoryMb));
             container.withEnv("FLOCI_SERVICES_EMR_YARN_NODE_VCORES", String.valueOf(yarnNodeVcores));
             container.withEnv("FLOCI_SERVICES_EMR_YARN_MAX_WORKER_NODES", String.valueOf(yarnMaxWorkerNodes));
+            container.withEnv("FLOCI_SERVICES_EMR_PIG_ENABLED", String.valueOf(pigEnabled));
+            container.withEnv("FLOCI_SERVICES_EMR_PIG_URLS", String.join(",", pigUrls));
+            container.withEnv("FLOCI_SERVICES_EMR_PIG_SHA256", pigSha256);
+            container.withEnv("FLOCI_SERVICES_EMR_TRINO_ENABLED", String.valueOf(trinoEnabled));
+            container.withEnv("FLOCI_SERVICES_EMR_TRINO_IMAGE", trinoImage);
+            container.withEnv("FLOCI_SERVICES_EMR_TRINO_MEMORY_MB", String.valueOf(trinoMemoryMb));
             container.withEnv("FLOCI_SERVICES_EMR_RECONCILE_CONTAINERS_ON_STARTUP", String.valueOf(reconcileContainersOnStartup));
         }
     }
@@ -257,6 +338,12 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
         private int yarnNodeMemoryMb = DEFAULT_YARN_NODE_MEMORY_MB;
         private int yarnNodeVcores = DEFAULT_YARN_NODE_VCORES;
         private int yarnMaxWorkerNodes = DEFAULT_YARN_MAX_WORKER_NODES;
+        private boolean pigEnabled = DEFAULT_PIG_ENABLED;
+        private List<String> pigUrls = DEFAULT_PIG_URLS;
+        private String pigSha256 = DEFAULT_PIG_SHA256;
+        private boolean trinoEnabled = DEFAULT_TRINO_ENABLED;
+        private String trinoImage = DEFAULT_TRINO_IMAGE;
+        private int trinoMemoryMb = DEFAULT_TRINO_MEMORY_MB;
         private boolean reconcileContainersOnStartup = DEFAULT_RECONCILE_CONTAINERS_ON_STARTUP;
 
         private Builder() {
@@ -281,6 +368,12 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
             this.yarnNodeMemoryMb = instance.getYarnNodeMemoryMb();
             this.yarnNodeVcores = instance.getYarnNodeVcores();
             this.yarnMaxWorkerNodes = instance.getYarnMaxWorkerNodes();
+            this.pigEnabled = instance.isPigEnabled();
+            this.pigUrls = instance.getPigUrls();
+            this.pigSha256 = instance.getPigSha256();
+            this.trinoEnabled = instance.isTrinoEnabled();
+            this.trinoImage = instance.getTrinoImage();
+            this.trinoMemoryMb = instance.getTrinoMemoryMb();
             this.reconcileContainersOnStartup = instance.isReconcileContainersOnStartup();
         }
 
@@ -416,6 +509,81 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
          */
         public Builder yarnMaxWorkerNodes(int yarnMaxWorkerNodes) {
             this.yarnMaxWorkerNodes = yarnMaxWorkerNodes;
+            return this;
+        }
+
+        /**
+         * Sets whether a {@code docker} cluster whose {@code Applications} name Pig has Apache Pig in the image its
+         * steps run in, downloaded from {@link #pigUrls(List)} when Floci makes that image, and runs its Pig steps on it.
+         * Off by default, as the download is Apache's, not AWS's, and about 470 MB.
+         *
+         * @param pigEnabled {@code true} to add Apache Pig to {@code docker} clusters that name it (default {@value DEFAULT_PIG_ENABLED})
+         * @return this builder
+         */
+        public Builder pigEnabled(boolean pigEnabled) {
+            this.pigEnabled = pigEnabled;
+            return this;
+        }
+
+        /**
+         * Sets where Floci downloads Apache Pig's binary distribution from, the first that answers. By default
+         * Apache's download CDN, which serves current releases, then its archive, which keeps every release, both for
+         * Pig 0.18.0.
+         *
+         * @param pigUrls the download URLs of Apache Pig's binary distribution
+         * @return this builder
+         */
+        public Builder pigUrls(List<String> pigUrls) {
+            this.pigUrls = List.copyOf(pigUrls);
+            return this;
+        }
+
+        /**
+         * Sets the SHA-256 of the distribution {@link #pigUrls(List)} name; one downloaded with another fails the step,
+         * and no image is made of it.
+         *
+         * @param pigSha256 the SHA-256 of the Apache Pig distribution (default {@value DEFAULT_PIG_SHA256})
+         * @return this builder
+         */
+        public Builder pigSha256(String pigSha256) {
+            this.pigSha256 = pigSha256;
+            return this;
+        }
+
+        /**
+         * Sets whether a {@code docker} cluster whose {@code Applications} name Trino runs Trino's coordinator on its
+         * primary node, from {@link #trinoImage(String)}, and its steps run {@code trino-cli}. Off by default, as the
+         * image is the Trino project's, not AWS's, about 1 GB to pull, and its container takes
+         * {@link #trinoMemoryMb(int)}.
+         *
+         * @param trinoEnabled {@code true} to run Trino on {@code docker} clusters that name it (default {@value DEFAULT_TRINO_ENABLED})
+         * @return this builder
+         */
+        public Builder trinoEnabled(boolean trinoEnabled) {
+            this.trinoEnabled = trinoEnabled;
+            return this;
+        }
+
+        /**
+         * Sets the image Trino runs from, {@code %s} standing for the Trino version of the cluster's release as the
+         * Release Guide gives it, without AWS's build suffix. An image with no {@code %s} serves every release.
+         *
+         * @param trinoImage the Trino image template (default {@value DEFAULT_TRINO_IMAGE})
+         * @return this builder
+         */
+        public Builder trinoImage(String trinoImage) {
+            this.trinoImage = trinoImage;
+            return this;
+        }
+
+        /**
+         * Sets the memory, in MiB, of the container Trino runs in, 80% of which its image gives Trino's heap.
+         *
+         * @param trinoMemoryMb the memory of the Trino container in MiB (default {@value DEFAULT_TRINO_MEMORY_MB})
+         * @return this builder
+         */
+        public Builder trinoMemoryMb(int trinoMemoryMb) {
+            this.trinoMemoryMb = trinoMemoryMb;
             return this;
         }
 

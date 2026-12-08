@@ -32,6 +32,7 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
     private static final String DEFAULT_TASK_ROLE_CREDENTIALS_PROXY_IMAGE = "floci/network-helper:local";
     private static final boolean DEFAULT_DYNAMIC_AWSVPC_HOST_PORTS = false;
     private static final String DEFAULT_HOST_PORT_BIND_ADDRESS = "127.0.0.1";
+    private static final boolean DEFAULT_SHARED_TASK_NETWORK = false;
     private static final boolean DEFAULT_ALLOW_PRIVILEGED_CONTAINERS = false;
 
     private final boolean mock;
@@ -49,6 +50,7 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
     private final String taskRoleCredentialsProxyImage;
     private final boolean dynamicAwsvpcHostPorts;
     private final String hostPortBindAddress;
+    private final boolean sharedTaskNetwork;
     private final boolean allowPrivilegedContainers;
 
     private EcsConfig(Builder builder) {
@@ -68,6 +70,7 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
         this.taskRoleCredentialsProxyImage = builder.taskRoleCredentialsProxyImage;
         this.dynamicAwsvpcHostPorts = builder.dynamicAwsvpcHostPorts;
         this.hostPortBindAddress = builder.hostPortBindAddress;
+        this.sharedTaskNetwork = builder.sharedTaskNetwork;
         this.allowPrivilegedContainers = builder.allowPrivilegedContainers;
     }
 
@@ -256,6 +259,15 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
     }
 
     /**
+     * Returns whether the containers of an {@code awsvpc} task share one network namespace.
+     *
+     * @return {@code true} if an {@code awsvpc} task's containers share one network namespace
+     */
+    public boolean isSharedTaskNetwork() {
+        return sharedTaskNetwork;
+    }
+
+    /**
      * Returns whether ECS task definitions may launch Docker containers with host-level privilege.
      *
      * @return whether ECS task definitions may launch Docker containers with host-level privilege
@@ -292,6 +304,7 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
             container.withEnv("FLOCI_SERVICES_ECS_TASK_ROLE_CREDENTIALS_PROXY_IMAGE", taskRoleCredentialsProxyImage);
             container.withEnv("FLOCI_SERVICES_ECS_DYNAMIC_AWSVPC_HOST_PORTS", String.valueOf(dynamicAwsvpcHostPorts));
             container.withEnv("FLOCI_SERVICES_ECS_HOST_PORT_BIND_ADDRESS", hostPortBindAddress);
+            container.withEnv("FLOCI_SERVICES_ECS_SHARED_TASK_NETWORK", String.valueOf(sharedTaskNetwork));
             container.withEnv("FLOCI_SERVICES_ECS_ALLOW_PRIVILEGED_CONTAINERS", String.valueOf(allowPrivilegedContainers));
         }
     }
@@ -321,6 +334,7 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
         private String taskRoleCredentialsProxyImage = DEFAULT_TASK_ROLE_CREDENTIALS_PROXY_IMAGE;
         private boolean dynamicAwsvpcHostPorts = DEFAULT_DYNAMIC_AWSVPC_HOST_PORTS;
         private String hostPortBindAddress = DEFAULT_HOST_PORT_BIND_ADDRESS;
+        private boolean sharedTaskNetwork = DEFAULT_SHARED_TASK_NETWORK;
         private boolean allowPrivilegedContainers = DEFAULT_ALLOW_PRIVILEGED_CONTAINERS;
 
         private Builder() {
@@ -349,6 +363,7 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
             this.taskRoleCredentialsProxyImage = instance.getTaskRoleCredentialsProxyImage();
             this.dynamicAwsvpcHostPorts = instance.isDynamicAwsvpcHostPorts();
             this.hostPortBindAddress = instance.getHostPortBindAddress();
+            this.sharedTaskNetwork = instance.isSharedTaskNetwork();
             this.allowPrivilegedContainers = instance.isAllowPrivilegedContainers();
         }
 
@@ -543,6 +558,20 @@ public class EcsConfig extends AbstractServiceConfig<EcsConfig.Builder> {
          */
         public Builder hostPortBindAddress(String hostPortBindAddress) {
             this.hostPortBindAddress = hostPortBindAddress;
+            return this;
+        }
+
+        /**
+         * Sets whether the containers of an {@code awsvpc} task share one network namespace, held by a helper
+         * container as the ECS agent's pause container holds it, so they reach each other on {@code localhost} as on
+         * Fargate. Applies while security-group enforcement is off, which already gives a task one namespace. When off,
+         * each container keeps a namespace and address of its own.
+         *
+         * @param sharedTaskNetwork {@code true} to share one network namespace per task (default {@value DEFAULT_SHARED_TASK_NETWORK})
+         * @return this builder
+         */
+        public Builder sharedTaskNetwork(boolean sharedTaskNetwork) {
+            this.sharedTaskNetwork = sharedTaskNetwork;
             return this;
         }
 

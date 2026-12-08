@@ -28,6 +28,8 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
     private static final boolean DEFAULT_AURORA_AUTO_PAUSE_ENABLED = true;
     private static final int DEFAULT_AURORA_RESUME_DELAY_MILLIS = 0;
     private static final String DEFAULT_EXPORT_STAGING_BUCKET = "floci-rds-export-staging";
+    private static final boolean DEFAULT_ADVERTISE_REQUESTED_PORT = false;
+    private static final boolean DEFAULT_ENDPOINTS_IN_VPC = false;
 
     private final boolean mock;
     private final int proxyBasePort;
@@ -45,6 +47,8 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
     private final boolean auroraAutoPauseEnabled;
     private final int auroraResumeDelayMillis;
     private final String exportStagingBucket;
+    private final boolean advertiseRequestedPort;
+    private final boolean endpointsInVpc;
 
     private RdsConfig(Builder builder) {
         super(builder);
@@ -64,6 +68,8 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
         this.auroraAutoPauseEnabled = builder.auroraAutoPauseEnabled;
         this.auroraResumeDelayMillis = builder.auroraResumeDelayMillis;
         this.exportStagingBucket = builder.exportStagingBucket;
+        this.advertiseRequestedPort = builder.advertiseRequestedPort;
+        this.endpointsInVpc = builder.endpointsInVpc;
     }
 
     /**
@@ -258,6 +264,24 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
         return exportStagingBucket;
     }
 
+    /**
+     * Returns whether Describe* reports the Port a client requested instead of the proxy port.
+     *
+     * @return {@code true} if the requested port is advertised
+     */
+    public boolean isAdvertiseRequestedPort() {
+        return advertiseRequestedPort;
+    }
+
+    /**
+     * Returns whether DB instances, clusters and proxies in a Docker-backed VPC are served at their own addresses there.
+     *
+     * @return {@code true} if endpoints are served in their VPC
+     */
+    public boolean isEndpointsInVpc() {
+        return endpointsInVpc;
+    }
+
     @Override
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_SERVICES_RDS_ENABLED", String.valueOf(isEnabled()));
@@ -294,6 +318,8 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
             container.withEnv("FLOCI_SERVICES_RDS_AURORA_AUTO_PAUSE_ENABLED", String.valueOf(auroraAutoPauseEnabled));
             container.withEnv("FLOCI_SERVICES_RDS_AURORA_RESUME_DELAY_MILLIS", String.valueOf(auroraResumeDelayMillis));
             container.withEnv("FLOCI_SERVICES_RDS_EXPORT_STAGING_BUCKET", exportStagingBucket);
+            container.withEnv("FLOCI_SERVICES_RDS_ADVERTISE_REQUESTED_PORT", String.valueOf(advertiseRequestedPort));
+            container.withEnv("FLOCI_SERVICES_RDS_ENDPOINTS_IN_VPC", String.valueOf(endpointsInVpc));
         }
     }
 
@@ -333,6 +359,8 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
         private boolean auroraAutoPauseEnabled = DEFAULT_AURORA_AUTO_PAUSE_ENABLED;
         private int auroraResumeDelayMillis = DEFAULT_AURORA_RESUME_DELAY_MILLIS;
         private String exportStagingBucket = DEFAULT_EXPORT_STAGING_BUCKET;
+        private boolean advertiseRequestedPort = DEFAULT_ADVERTISE_REQUESTED_PORT;
+        private boolean endpointsInVpc = DEFAULT_ENDPOINTS_IN_VPC;
 
         private Builder() {
             // Allow instantiation only via RdsConfig.builder()
@@ -361,6 +389,8 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
             this.auroraAutoPauseEnabled = instance.isAuroraAutoPauseEnabled();
             this.auroraResumeDelayMillis = instance.getAuroraResumeDelayMillis();
             this.exportStagingBucket = instance.getExportStagingBucket();
+            this.advertiseRequestedPort = instance.isAdvertiseRequestedPort();
+            this.endpointsInVpc = instance.isEndpointsInVpc();
         }
 
         /**
@@ -545,6 +575,33 @@ public class RdsConfig extends AbstractServiceConfig<RdsConfig.Builder> {
          */
         public Builder exportStagingBucket(String exportStagingBucket) {
             this.exportStagingBucket = exportStagingBucket;
+            return this;
+        }
+
+        /**
+         * Sets whether Describe* reports the Port a client requested instead of the proxy port. The proxy still
+         * listens in the proxy port range; connect there.
+         *
+         * @param advertiseRequestedPort {@code true} to advertise the requested port (default {@value DEFAULT_ADVERTISE_REQUESTED_PORT})
+         * @return this builder
+         */
+        public Builder advertiseRequestedPort(boolean advertiseRequestedPort) {
+            this.advertiseRequestedPort = advertiseRequestedPort;
+            return this;
+        }
+
+        /**
+         * Sets whether a DB instance in a subnet with a Docker-backed VPC network gets its own address there and
+         * serves the Port it was created with, or its engine's default, under the endpoint name RDS gives it, which
+         * Floci's DNS server answers. A DB cluster's instances serve its port the same way, and its cluster, reader and
+         * custom endpoint names resolve to them; a DB proxy's endpoints serve its engine family's port at their own
+         * addresses. When off, every endpoint is Floci's address and a proxy port.
+         *
+         * @param endpointsInVpc {@code true} to serve endpoints in their VPC (default {@value DEFAULT_ENDPOINTS_IN_VPC})
+         * @return this builder
+         */
+        public Builder endpointsInVpc(boolean endpointsInVpc) {
+            this.endpointsInVpc = endpointsInVpc;
             return this;
         }
 
