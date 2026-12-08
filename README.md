@@ -418,12 +418,18 @@ access to the host Docker socket. `FlociContainer` mounts the socket automatical
 least one currently enabled service actually needs it — e.g. a container that only uses S3/SQS/DynamoDB
 never gets the socket mounted once the Docker-backed services are disabled (all services are enabled by default).
 
+While the socket is mounted, it is bound without an SELinux relabel and the container is started with SELinux label
+separation disabled (the equivalent of `--security-opt label=disable`), as the Floci documentation recommends for
+SELinux hosts. Without it, a confined container may not connect to the socket on SELinux hosts such as Podman machines,
+and every sibling container fails with `Permission denied`. On hosts without SELinux the option has no effect. A
+`label=…` security option you set yourself via `withCreateContainerCmdModifier(...)` is left as is.
+
 Use `withDockerSocket(boolean)` to override this auto-detection entirely, regardless of which services
 are enabled:
 
 ```java
 // Never mount the socket, e.g. on hosts where mounting it doesn't work
-// (such as rootless Podman with SELinux) and no Docker-backed service is needed
+// and no Docker-backed service is needed
 FlociContainer floci = new FlociContainer().withDockerSocket(false);
 
 // Always mount the socket, even if no currently enabled service is detected as needing it
