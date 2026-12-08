@@ -132,7 +132,9 @@ class EmrServerlessConfigTest {
     @Test
     void shouldRequireDockerSocketOnlyInDockerRunnerMode() {
         assertThat(EmrServerlessConfig.builder().build().requiresDockerSocket()).isFalse();
+        assertThat(EmrServerlessConfig.builder().runnerMode("immediate").build().requiresDockerSocket()).isFalse();
         assertThat(EmrServerlessConfig.builder().runnerMode("docker").build().requiresDockerSocket()).isTrue();
+        assertThat(EmrServerlessConfig.builder().runnerMode("DOCKER").build().requiresDockerSocket()).isTrue();
         assertThat(EmrServerlessConfig.builder().runnerMode("docker").enabled(false).build().requiresDockerSocket()).isFalse();
     }
 

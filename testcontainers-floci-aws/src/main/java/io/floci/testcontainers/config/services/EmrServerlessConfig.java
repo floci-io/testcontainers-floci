@@ -79,7 +79,7 @@ public class EmrServerlessConfig extends AbstractServiceConfig<EmrServerlessConf
     /**
      * Returns the runner mode of EMR Serverless job runs.
      *
-     * <p>{@code immediate} follows the job run states without running anything; {@code docker} runs each Spark job run's {@code spark-submit}, and each Hive job run's {@code hive}, in a container of the application's custom image or else of the release's EMR Serverless image, which needs the Docker socket.
+     * <p>{@code immediate} follows the job run states without running anything; {@code docker} runs each Spark job run's {@code spark-submit}, and each Hive job run's {@code hive}, in a container of the application's custom image or else of the release's EMR Serverless image, and so it does with each session's Spark Connect server, which clients reach through Floci's own port at the endpoint {@code GetSessionEndpoint} returns. The {@code docker} mode needs the Docker socket, which the container then mounts on its own (see {@link EmrServerlessConfig#requiresDockerSocket()}).
      *
      * @return the runner mode of EMR Serverless job runs
      */
@@ -237,7 +237,7 @@ public class EmrServerlessConfig extends AbstractServiceConfig<EmrServerlessConf
         /**
          * Sets the runner mode of EMR Serverless job runs.
          *
-         * <p>{@code immediate} follows the job run states without running anything; {@code docker} runs each Spark job run's {@code spark-submit}, and each Hive job run's {@code hive}, in a container of the application's custom image or else of the release's EMR Serverless image, which needs the Docker socket.
+         * <p>{@code immediate} follows the job run states without running anything; {@code docker} runs each Spark job run's {@code spark-submit}, and each Hive job run's {@code hive}, in a container of the application's custom image or else of the release's EMR Serverless image, and so it does with each session's Spark Connect server, which clients reach through Floci's own port at the endpoint {@code GetSessionEndpoint} returns. The {@code docker} mode needs the Docker socket, which the container then mounts on its own (see {@link EmrServerlessConfig#requiresDockerSocket()}).
          *
          * @param runnerMode the runner mode of EMR Serverless job runs (default {@value DEFAULT_RUNNER_MODE})
          * @return this builder
