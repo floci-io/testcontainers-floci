@@ -60,9 +60,9 @@ class FlociOciContainerServicesConfigTest {
     @Test
     void shouldWireObjectStorageConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withObjectStorageConfig(cfg -> cfg.enabled(false)),
-                c -> c.getObjectStorageConfig().isEnabled(), false,
-                "FLOCI_OCI_SERVICES_OBJECTSTORAGE_ENABLED", "false");
+                c -> c.withObjectStorageConfig(cfg -> cfg.lifecycleSweepIntervalSeconds(5)),
+                c -> c.getObjectStorageConfig().getLifecycleSweepIntervalSeconds(), 5L,
+                "FLOCI_OCI_SERVICES_OBJECTSTORAGE_LIFECYCLE_SWEEP_INTERVAL_SECONDS", "5");
     }
 
     @Test
@@ -92,9 +92,9 @@ class FlociOciContainerServicesConfigTest {
     @Test
     void shouldWireStreamingConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withStreamingConfig(cfg -> cfg.enabled(false)),
-                c -> c.getStreamingConfig().isEnabled(), false,
-                "FLOCI_OCI_SERVICES_STREAMING_ENABLED", "false");
+                c -> c.withStreamingConfig(cfg -> cfg.mock(true)),
+                c -> c.getStreamingConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_STREAMING_MOCK", "true");
     }
 
     @Test
@@ -135,6 +135,118 @@ class FlociOciContainerServicesConfigTest {
                 c -> c.withPsqlConfig(cfg -> cfg.mock(true)),
                 c -> c.getPsqlConfig().isMock(), true,
                 "FLOCI_OCI_SERVICES_PSQL_MOCK", "true");
+    }
+
+    @Test
+    void shouldWireMysqlConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withMysqlConfig(cfg -> cfg.mock(true)),
+                c -> c.getMysqlConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_MYSQL_MOCK", "true");
+    }
+
+    @Test
+    void shouldWireDatabaseConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withDatabaseConfig(cfg -> cfg.mock(true)),
+                c -> c.getDatabaseConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_DATABASE_MOCK", "true");
+    }
+
+    @Test
+    void shouldWireRedisConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withRedisConfig(cfg -> cfg.mock(true)),
+                c -> c.getRedisConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_REDIS_MOCK", "true");
+    }
+
+    @Test
+    void shouldWireEventsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withEventsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getEventsConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_EVENTS_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireNotificationsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withNotificationsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getNotificationsConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_NOTIFICATIONS_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireMonitoringConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withMonitoringConfig(cfg -> cfg.alarmEvaluationIntervalSeconds(5)),
+                c -> c.getMonitoringConfig().getAlarmEvaluationIntervalSeconds(), 5,
+                "FLOCI_OCI_SERVICES_MONITORING_ALARM_EVALUATION_INTERVAL_SECONDS", "5");
+    }
+
+    @Test
+    void shouldWireLoggingConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withLoggingConfig(cfg -> cfg.enabled(false)),
+                c -> c.getLoggingConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_LOGGING_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireNosqlConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withNosqlConfig(cfg -> cfg.ttlSweepIntervalSeconds(5)),
+                c -> c.getNosqlConfig().getTtlSweepIntervalSeconds(), 5,
+                "FLOCI_OCI_SERVICES_NOSQL_TTL_SWEEP_INTERVAL_SECONDS", "5");
+    }
+
+    @Test
+    void shouldWireDnsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withDnsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getDnsConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_DNS_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireNetworkingConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withNetworkingConfig(cfg -> cfg.enabled(false)),
+                c -> c.getNetworkingConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_NETWORKING_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireArtifactsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withArtifactsConfig(cfg -> cfg.mock(true)),
+                c -> c.getArtifactsConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_ARTIFACTS_MOCK", "true");
+    }
+
+    @Test
+    void shouldWireContainerInstancesConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withContainerInstancesConfig(cfg -> cfg.mock(true)),
+                c -> c.getContainerInstancesConfig().isMock(), true,
+                "FLOCI_OCI_SERVICES_CONTAINERINSTANCES_MOCK", "true");
+    }
+
+    @Test
+    void shouldWireApiGatewayConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withApiGatewayConfig(cfg -> cfg.enabled(false)),
+                c -> c.getApiGatewayConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_APIGATEWAY_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireLoadBalancerConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withLoadBalancerConfig(cfg -> cfg.enabled(false)),
+                c -> c.getLoadBalancerConfig().isEnabled(), false,
+                "FLOCI_OCI_SERVICES_LOADBALANCER_ENABLED", "false");
     }
 
     // --- Cross-cutting configs (config/) ----------------------------------------------------------

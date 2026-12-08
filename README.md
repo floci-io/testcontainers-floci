@@ -536,16 +536,31 @@ String endpoint = floci.getHttpsEndpoint();
 | `withDedicatedNetwork()`    | Creates a dedicated Docker network shared by Floci OCI and the containers it spawns                 |
 | `withDockerSocket(boolean)` | Overrides whether the host Docker socket is mounted, bypassing auto-detection                       |
 | `withTlsConfig(...)`        | Configures TLS/HTTPS (self-signed by default; optionally provide cert/key paths)                    |
-| `withAuthConfig(...)`       | Configures authentication, i.e. whether requests have to be signed                                  |
+| `withAuthConfig(...)`       | Configures authentication, i.e. whether requests have to be signed and how signatures are verified  |
 | `with*Config(...)`          | Configures service-specific settings, e.g. `withFunctionsConfig(c -> c.mock(true))`                 |
 
-Functions (Fn server), OKE (k3s) and Database with PostgreSQL (one PostgreSQL container per DB system) mount the host
-Docker socket automatically while they are enabled and not `mock`. Their sidecar containers publish their ports
-directly on the Docker host; the port ranges default to 10 ports each
-(`withFunctionsConfig(c -> c.serverPortRange(8085, 10))`, `withOkeConfig(c -> c.apiServerPortRange(6443, 10))`,
-`withPsqlConfig(c -> c.portRange(15432, 10))`). To connect to a DB system from the test, start Floci OCI with
-`withEnv("FLOCI_OCI_DOCKER_ENDPOINT_MODE", "published")`, so `GetConnectionDetails` returns the published host port
-instead of the PostgreSQL container's name.
+The services below start sibling containers, so the host Docker socket is mounted automatically while one of them
+is enabled and not `mock`. The sidecar containers publish their ports directly on the Docker host; the port ranges
+default to 10 ports each:
+
+| Service                   | Sidecar containers                                       | Port range                                                |
+|---------------------------|----------------------------------------------------------|-----------------------------------------------------------|
+| Streaming                 | one Redpanda broker per stream pool                      | `withStreamingConfig(c -> c.kafkaPortRange(19092, 10))`   |
+| Functions                 | Fn server                                                | `withFunctionsConfig(c -> c.serverPortRange(8085, 10))`   |
+| OKE                       | one k3s server per cluster                               | `withOkeConfig(c -> c.apiServerPortRange(6443, 10))`      |
+| Database with PostgreSQL  | one PostgreSQL server per DB system                      | `withPsqlConfig(c -> c.portRange(15432, 10))`             |
+| MySQL HeatWave            | one MySQL server per DB system                           | `withMysqlConfig(c -> c.portRange(13306, 10))`            |
+| Autonomous Database       | one ADB Free container per database¹                     | `withDatabaseConfig(c -> c.portRange(11522, 10))`         |
+| OCI Cache                 | one Valkey or Redis server per cluster                   | `withRedisConfig(c -> c.portRange(6379, 10))`             |
+| Container Registry (OCIR) | one shared registry (`registry:2`)                       | `withArtifactsConfig(c -> c.registryPortRange(5200, 10))` |
+| Container Instances       | one pause container plus the containers of each instance | —                                                         |
+
+To connect to a database from the test, start Floci OCI with `withEnv("FLOCI_OCI_DOCKER_ENDPOINT_MODE", "published")`,
+so endpoints and `GetConnectionDetails` return the published host port instead of the database container's name.
+
+¹ The Autonomous Database Free image has about 12 GB and each database needs about 4 GB of memory; most tests are
+better off with `withDatabaseConfig(c -> c.mock(true))`.
+
 Floci OCI reaches the Fn server by its container name, so real (non-mocked) function invocations need
 `withDedicatedNetwork()` and a function image built with a current Fn FDK.
 
@@ -568,7 +583,19 @@ String certificatePem = floci.getTlsCertificate();      // add it to the trust s
 #### Authentication
 
 By default Floci OCI accepts unsigned requests. `withAuthConfig(c -> c.requireSignature(true))` rejects requests
-without a structurally valid OCI signature with `401`; the signature is still never verified.
+without a structurally valid OCI signature with `401`. The signature itself is only verified with
+`signatureVerification(KNOWN_KEYS)` (uploaded API keys and security tokens must verify, unknown keys pass) or
+`signatureVerification(STRICT)` (unknown keys are rejected too). In strict mode, trust the key of `getConfigProfile()`
+up front:
+
+```java
+FlociOciContainer floci = new FlociOciContainer();
+OciConfigProfile profile = floci.getConfigProfile();
+floci.withCopyFileToContainer(MountableFile.forHostPath(profile.getKeyFile(), 0644), "/keys/test.pem")
+        .withAuthConfig(c -> c
+                .signatureVerification(AuthConfig.SignatureVerification.STRICT)
+                .trustedPublicKeys(List.of("/keys/test.pem")));
+```
 
 
 ## Container options

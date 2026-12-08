@@ -91,7 +91,21 @@ class FlociOciContainerTest {
                     container.getOkeConfig(),
                     container.getOrganizationsConfig(),
                     container.getGovernanceRulesConfig(),
-                    container.getPsqlConfig()
+                    container.getPsqlConfig(),
+                    container.getMysqlConfig(),
+                    container.getDatabaseConfig(),
+                    container.getRedisConfig(),
+                    container.getEventsConfig(),
+                    container.getNotificationsConfig(),
+                    container.getMonitoringConfig(),
+                    container.getLoggingConfig(),
+                    container.getNosqlConfig(),
+                    container.getDnsConfig(),
+                    container.getNetworkingConfig(),
+                    container.getArtifactsConfig(),
+                    container.getContainerInstancesConfig(),
+                    container.getApiGatewayConfig(),
+                    container.getLoadBalancerConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }

@@ -17,6 +17,7 @@ import com.oracle.bmc.psql.requests.GetDbSystemRequest;
 import com.oracle.bmc.psql.requests.GetWorkRequestRequest;
 import com.oracle.bmc.psql.requests.ListShapesRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
+import io.floci.testcontainers.oci.TestNetworks;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -56,7 +57,7 @@ class PsqlServiceTest extends AbstractServiceTest {
             container.start();
 
             try (PostgresqlClient postgresql = client(container, PostgresqlClient.builder())) {
-                String dbSystemId = createDbSystem(postgresql, container.getTenancyId());
+                String dbSystemId = createDbSystem(postgresql, container);
                 try {
                     ConnectionDetails connection = postgresql.getConnectionDetails(GetConnectionDetailsRequest.builder()
                             .dbSystemId(dbSystemId)
@@ -79,15 +80,15 @@ class PsqlServiceTest extends AbstractServiceTest {
      * Creation runs in the background: the DB system becomes {@code ACTIVE} and its work request
      * {@code SUCCEEDED} once PostgreSQL accepts connections.
      */
-    private static String createDbSystem(PostgresqlClient postgresql, String compartmentId) {
+    private static String createDbSystem(PostgresqlClient postgresql, FlociOciContainer container) {
         var created = postgresql.createDbSystem(CreateDbSystemRequest.builder()
                 .createDbSystemDetails(CreateDbSystemDetails.builder()
-                        .compartmentId(compartmentId)
+                        .compartmentId(container.getTenancyId())
                         .displayName("db-" + System.nanoTime())
                         .dbVersion("16")
                         .shape("PostgreSQL.VM.Standard.E4.Flex.2.32GB")
                         .storageDetails(OciOptimizedStorageDetails.builder().isRegionallyDurable(true).build())
-                        .networkDetails(NetworkDetails.builder().subnetId("ocid1.subnet.oc1..testcontainers").build())
+                        .networkDetails(NetworkDetails.builder().subnetId(TestNetworks.create(container).subnetId()).build())
                         .credentials(Credentials.builder()
                                 .username(USER)
                                 .passwordDetails(PlainTextPasswordDetails.builder().password(PASSWORD).build())
