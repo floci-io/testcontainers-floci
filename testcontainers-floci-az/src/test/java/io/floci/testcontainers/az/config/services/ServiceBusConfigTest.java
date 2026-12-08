@@ -19,7 +19,7 @@ class ServiceBusConfigTest {
         assertThat(config.getTopology()).isEmpty();
         assertThat(config.getAmqpPort()).isEqualTo(5673);
         assertThat(config.getAmqpTlsPort()).isEqualTo(5674);
-        assertThat(config.getArtemisImage()).isEqualTo("apache/activemq-artemis:2.44.0");
+        assertThat(config.getArtemisImage()).isEqualTo("apache/artemis:2.57.0");
         assertThat(config.getMaxDeliveryCount()).isEqualTo(10);
         assertThat(config.getLockDurationSeconds()).isEqualTo(60L);
     }
@@ -60,7 +60,7 @@ class ServiceBusConfigTest {
                 .doesNotContainKey("FLOCI_AZ_SERVICES_SERVICE_BUS_TOPOLOGY_FILE")
                 .containsEntry("FLOCI_AZ_SERVICES_SERVICE_BUS_AMQP_PORT", "5673")
                 .containsEntry("FLOCI_AZ_SERVICES_SERVICE_BUS_AMQP_TLS_PORT", "5674")
-                .containsEntry("FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE", "apache/activemq-artemis:2.44.0")
+                .containsEntry("FLOCI_AZ_SERVICES_SERVICE_BUS_ARTEMIS_IMAGE", "apache/artemis:2.57.0")
                 .containsEntry("FLOCI_AZ_SERVICES_SERVICE_BUS_MAX_DELIVERY_COUNT", "10")
                 .containsEntry("FLOCI_AZ_SERVICES_SERVICE_BUS_LOCK_DURATION_SECONDS", "60");
     }

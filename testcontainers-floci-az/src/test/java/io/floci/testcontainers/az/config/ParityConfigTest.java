@@ -23,6 +23,7 @@ class ParityConfigTest {
         assertThat(config.getLocationNormalize()).isEmpty();
         assertThat(config.getStrictLocations()).isEmpty();
         assertThat(config.getTenantScoping()).isEmpty();
+        assertThat(config.getStrictSearchKeys()).isEmpty();
     }
 
     @Test
@@ -40,6 +41,7 @@ class ParityConfigTest {
         assertThat(config.getLocationNormalize()).contains(false);
         assertThat(config.getStrictLocations()).contains(true);
         assertThat(config.getTenantScoping()).contains(false);
+        assertThat(config.getStrictSearchKeys()).contains(true);
     }
 
     @Test
@@ -59,7 +61,8 @@ class ParityConfigTest {
                 .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES")
                 .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE")
                 .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS")
-                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING");
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING")
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS");
     }
 
     @Test
@@ -79,7 +82,8 @@ class ParityConfigTest {
                 .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES", "true")
                 .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE", "false")
                 .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS", "true")
-                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING", "false");
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING", "false")
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS", "true");
     }
 
     @Test
@@ -98,6 +102,7 @@ class ParityConfigTest {
         assertThat(copy.getLocationNormalize()).contains(false);
         assertThat(copy.getStrictLocations()).contains(true);
         assertThat(copy.getTenantScoping()).contains(false);
+        assertThat(copy.getStrictSearchKeys()).contains(true);
     }
 
     private static ParityConfig customConfig() {
@@ -114,6 +119,7 @@ class ParityConfigTest {
                 .locationNormalize(false)
                 .strictLocations(true)
                 .tenantScoping(false)
+                .strictSearchKeys(true)
                 .build();
     }
 }

@@ -48,7 +48,7 @@ class FlociAzContainerDescriptorTest {
                     .map(config -> config.getClass().getSimpleName())
                     .containsExactlyInAnyOrder(
                             "AcrConfig", "AksConfig", "EventHubConfig", "FunctionsConfig", "MariaDbConfig",
-                            "MySqlConfig", "PostgresConfig", "RedisConfig");
+                            "MySqlConfig", "PostgresConfig", "RedisConfig", "SearchConfig");
         }
     }
 
@@ -67,7 +67,7 @@ class FlociAzContainerDescriptorTest {
                     .containsExactlyInAnyOrder(
                             "AciConfig", "AcrConfig", "AksConfig", "ContainerAppsConfig", "CosmosConfig", "EventHubConfig",
                             "FunctionsConfig", "MariaDbConfig", "MySqlConfig", "PostgresConfig", "RedisConfig",
-                            "ServiceBusConfig", "SqlConfig", "VmConfig");
+                            "SearchConfig", "ServiceBusConfig", "SqlConfig", "VmConfig");
         }
     }
 
