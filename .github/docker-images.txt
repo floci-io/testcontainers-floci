@@ -9,7 +9,7 @@
 floci/floci:2.6.0
 floci/floci-az:0.18.0
 floci/floci-gcp:0.14.0
-floci/floci-oci:0.7.0
+floci/floci-oci:0.8.0
 
 # Images released before the /_floci contract. Only the ControlPlaneFallbackTest of each module runs on these, to
 # keep the legacy control-plane fallback covered. Image bumps leave them alone.

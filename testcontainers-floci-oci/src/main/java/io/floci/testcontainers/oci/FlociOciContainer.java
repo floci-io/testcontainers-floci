@@ -30,12 +30,12 @@ import java.util.regex.Pattern;
  *
  * <p>Starts a Floci OCI container that exposes all emulated OCI services on a single HTTP endpoint.
  * Use {@link #getEndpoint()} as the endpoint of OCI SDK clients, together with {@link #getRegion()}.
- * Floci OCI parses, but never verifies, request signatures, so an authentication provider with any
- * locally generated RSA key works.
+ * By default Floci OCI parses, but does not verify, request signatures, so an authentication provider with any
+ * locally generated RSA key works (see {@link AuthConfig.Builder#signatureVerification(AuthConfig.SignatureVerification)}).
  *
- * <p>Container-based services (Functions, OKE and Database with PostgreSQL) require access to the Docker daemon. This module automatically
- * mounts the Docker socket only when at least one currently enabled service actually needs it. Use
- * {@link #withDockerSocket(boolean)} to override this auto-detection.
+ * <p>Container-based services (e.g. Streaming, Functions, OKE and the database services) require access to the Docker
+ * daemon unless mocked. This module automatically mounts the Docker socket only when at least one currently enabled
+ * service actually needs it. Use {@link #withDockerSocket(boolean)} to override this auto-detection.
  *
  * <pre>{@code
  * try (FlociOciContainer floci = new FlociOciContainer()) {
@@ -119,6 +119,20 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private final ServiceConfigRef<OrganizationsConfig> organizationsConfig = registerServiceConfig(OrganizationsConfig.builder().build());
     private final ServiceConfigRef<GovernanceRulesConfig> governanceRulesConfig = registerServiceConfig(GovernanceRulesConfig.builder().build());
     private final ServiceConfigRef<PsqlConfig> psqlConfig = registerServiceConfig(PsqlConfig.builder().build());
+    private final ServiceConfigRef<MysqlConfig> mysqlConfig = registerServiceConfig(MysqlConfig.builder().build());
+    private final ServiceConfigRef<DatabaseConfig> databaseConfig = registerServiceConfig(DatabaseConfig.builder().build());
+    private final ServiceConfigRef<RedisConfig> redisConfig = registerServiceConfig(RedisConfig.builder().build());
+    private final ServiceConfigRef<EventsConfig> eventsConfig = registerServiceConfig(EventsConfig.builder().build());
+    private final ServiceConfigRef<NotificationsConfig> notificationsConfig = registerServiceConfig(NotificationsConfig.builder().build());
+    private final ServiceConfigRef<MonitoringConfig> monitoringConfig = registerServiceConfig(MonitoringConfig.builder().build());
+    private final ServiceConfigRef<LoggingConfig> loggingConfig = registerServiceConfig(LoggingConfig.builder().build());
+    private final ServiceConfigRef<NosqlConfig> nosqlConfig = registerServiceConfig(NosqlConfig.builder().build());
+    private final ServiceConfigRef<DnsConfig> dnsConfig = registerServiceConfig(DnsConfig.builder().build());
+    private final ServiceConfigRef<NetworkingConfig> networkingConfig = registerServiceConfig(NetworkingConfig.builder().build());
+    private final ServiceConfigRef<ArtifactsConfig> artifactsConfig = registerServiceConfig(ArtifactsConfig.builder().build());
+    private final ServiceConfigRef<ContainerInstancesConfig> containerInstancesConfig = registerServiceConfig(ContainerInstancesConfig.builder().build());
+    private final ServiceConfigRef<ApiGatewayConfig> apiGatewayConfig = registerServiceConfig(ApiGatewayConfig.builder().build());
+    private final ServiceConfigRef<LoadBalancerConfig> loadBalancerConfig = registerServiceConfig(LoadBalancerConfig.builder().build());
 
     /**
      * Creates a new Floci OCI container with the default image ({@code floci/floci-oci:latest}).
@@ -317,8 +331,10 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      * Returns an OCI configuration file profile (user, tenancy, fingerprint, key file, region) for signing requests
      * to this container, which the OCI SDKs' file-based authentication can load (see {@link OciConfigProfile}).
      *
-     * <p>Floci OCI parses, but never verifies, request signatures, so the profile signs with a throwaway RSA key that
-     * is generated once per container and stored in a temporary PEM file deleted when the JVM exits. The tenancy and
+     * <p>By default Floci OCI parses, but does not verify, request signatures, so the profile signs with a throwaway
+     * RSA key that is generated once per container and stored in a temporary PEM file deleted when the JVM exits.
+     * With signature verification turned on, copy {@link OciConfigProfile#getKeyFile()} into the container and list
+     * it in {@link AuthConfig.Builder#trustedPublicKeys(java.util.List)}, so its signatures verify. The tenancy and
      * region are the container's current {@link #getTenancyId()} and {@link #getRegion()}. The container does not
      * have to be running.
      *
@@ -534,11 +550,12 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     }
 
     /**
-     * Configures OCI Streaming.
+     * Configures OCI Streaming, which runs a Redpanda broker per stream pool in a sibling container and therefore
+     * requires the Docker socket unless mocked.
      *
      * <pre>{@code
      * new FlociOciContainer()
-     *     .withStreamingConfig(c -> c.enabled(false));
+     *     .withStreamingConfig(c -> c.mock(true));
      * }</pre>
      *
      * @param configurer a consumer that receives a {@link StreamingConfig.Builder} to modify
@@ -668,5 +685,348 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
      */
     public FlociOciContainer withPsqlConfig(Consumer<PsqlConfig.Builder> configurer) {
         return updateServiceConfig(psqlConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI MySQL HeatWave configuration.
+     *
+     * @return the OCI MySQL HeatWave configuration
+     */
+    public MysqlConfig getMysqlConfig() {
+        return mysqlConfig.get();
+    }
+
+    /**
+     * Configures OCI MySQL HeatWave, which runs each DB system in a sibling MySQL container and therefore requires
+     * the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withMysqlConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link MysqlConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withMysqlConfig(Consumer<MysqlConfig.Builder> configurer) {
+        return updateServiceConfig(mysqlConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Autonomous Database configuration.
+     *
+     * @return the OCI Autonomous Database configuration
+     */
+    public DatabaseConfig getDatabaseConfig() {
+        return databaseConfig.get();
+    }
+
+    /**
+     * Configures OCI Autonomous Database, which runs each database in a sibling Autonomous Database Free container
+     * (an image of about 12 GB) and therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withDatabaseConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link DatabaseConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withDatabaseConfig(Consumer<DatabaseConfig.Builder> configurer) {
+        return updateServiceConfig(databaseConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Cache configuration.
+     *
+     * @return the OCI Cache configuration
+     */
+    public RedisConfig getRedisConfig() {
+        return redisConfig.get();
+    }
+
+    /**
+     * Configures OCI Cache (Redis and Valkey), which runs each cluster in a sibling Valkey or Redis container and
+     * therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withRedisConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link RedisConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withRedisConfig(Consumer<RedisConfig.Builder> configurer) {
+        return updateServiceConfig(redisConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Events configuration.
+     *
+     * @return the OCI Events configuration
+     */
+    public EventsConfig getEventsConfig() {
+        return eventsConfig.get();
+    }
+
+    /**
+     * Configures OCI Events.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withEventsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link EventsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withEventsConfig(Consumer<EventsConfig.Builder> configurer) {
+        return updateServiceConfig(eventsConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Notifications configuration.
+     *
+     * @return the OCI Notifications configuration
+     */
+    public NotificationsConfig getNotificationsConfig() {
+        return notificationsConfig.get();
+    }
+
+    /**
+     * Configures OCI Notifications.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withNotificationsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link NotificationsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withNotificationsConfig(Consumer<NotificationsConfig.Builder> configurer) {
+        return updateServiceConfig(notificationsConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Monitoring configuration.
+     *
+     * @return the OCI Monitoring configuration
+     */
+    public MonitoringConfig getMonitoringConfig() {
+        return monitoringConfig.get();
+    }
+
+    /**
+     * Configures OCI Monitoring.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withMonitoringConfig(c -> c.alarmEvaluationIntervalSeconds(5));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link MonitoringConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withMonitoringConfig(Consumer<MonitoringConfig.Builder> configurer) {
+        return updateServiceConfig(monitoringConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Logging configuration.
+     *
+     * @return the OCI Logging configuration
+     */
+    public LoggingConfig getLoggingConfig() {
+        return loggingConfig.get();
+    }
+
+    /**
+     * Configures OCI Logging (management, ingestion and search).
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withLoggingConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link LoggingConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withLoggingConfig(Consumer<LoggingConfig.Builder> configurer) {
+        return updateServiceConfig(loggingConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI NoSQL Database configuration.
+     *
+     * @return the OCI NoSQL Database configuration
+     */
+    public NosqlConfig getNosqlConfig() {
+        return nosqlConfig.get();
+    }
+
+    /**
+     * Configures OCI NoSQL Database.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withNosqlConfig(c -> c.ttlSweepIntervalSeconds(5));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link NosqlConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withNosqlConfig(Consumer<NosqlConfig.Builder> configurer) {
+        return updateServiceConfig(nosqlConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI DNS configuration.
+     *
+     * @return the OCI DNS configuration
+     */
+    public DnsConfig getDnsConfig() {
+        return dnsConfig.get();
+    }
+
+    /**
+     * Configures OCI DNS (zones, records, views and resolvers).
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withDnsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link DnsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withDnsConfig(Consumer<DnsConfig.Builder> configurer) {
+        return updateServiceConfig(dnsConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Networking configuration.
+     *
+     * @return the OCI Networking configuration
+     */
+    public NetworkingConfig getNetworkingConfig() {
+        return networkingConfig.get();
+    }
+
+    /**
+     * Configures OCI Networking (Core VCNs, subnets, gateways, route tables, security lists, NSGs and DHCP
+     * options). OKE, Functions, the database services and others reject VCN and subnet OCIDs that do not exist, so
+     * keep it enabled while using them.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withNetworkingConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link NetworkingConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withNetworkingConfig(Consumer<NetworkingConfig.Builder> configurer) {
+        return updateServiceConfig(networkingConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Container Registry configuration.
+     *
+     * @return the OCI Container Registry configuration
+     */
+    public ArtifactsConfig getArtifactsConfig() {
+        return artifactsConfig.get();
+    }
+
+    /**
+     * Configures OCI Container Registry (OCIR), whose data plane is backed by a sibling registry container and
+     * therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withArtifactsConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link ArtifactsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withArtifactsConfig(Consumer<ArtifactsConfig.Builder> configurer) {
+        return updateServiceConfig(artifactsConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Container Instances configuration.
+     *
+     * @return the OCI Container Instances configuration
+     */
+    public ContainerInstancesConfig getContainerInstancesConfig() {
+        return containerInstancesConfig.get();
+    }
+
+    /**
+     * Configures OCI Container Instances, which runs each container instance's containers as sibling containers and
+     * therefore requires the Docker socket unless mocked.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withContainerInstancesConfig(c -> c.mock(true));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link ContainerInstancesConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withContainerInstancesConfig(Consumer<ContainerInstancesConfig.Builder> configurer) {
+        return updateServiceConfig(containerInstancesConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI API Gateway configuration.
+     *
+     * @return the OCI API Gateway configuration
+     */
+    public ApiGatewayConfig getApiGatewayConfig() {
+        return apiGatewayConfig.get();
+    }
+
+    /**
+     * Configures OCI API Gateway.
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withApiGatewayConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link ApiGatewayConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withApiGatewayConfig(Consumer<ApiGatewayConfig.Builder> configurer) {
+        return updateServiceConfig(apiGatewayConfig, configurer);
+    }
+
+    /**
+     * Returns the OCI Load Balancer configuration.
+     *
+     * @return the OCI Load Balancer configuration
+     */
+    public LoadBalancerConfig getLoadBalancerConfig() {
+        return loadBalancerConfig.get();
+    }
+
+    /**
+     * Configures OCI Load Balancer (management plane only).
+     *
+     * <pre>{@code
+     * new FlociOciContainer()
+     *     .withLoadBalancerConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link LoadBalancerConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociOciContainer withLoadBalancerConfig(Consumer<LoadBalancerConfig.Builder> configurer) {
+        return updateServiceConfig(loadBalancerConfig, configurer);
     }
 }
