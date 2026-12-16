@@ -25,11 +25,15 @@ class EksConfigTest {
         assertThat(config.isEcrRegistryMirror()).isTrue();
         assertThat(config.isDisableCni()).isFalse();
         assertThat(config.isDefaultStorageClass()).isFalse();
+        assertThat(config.getBlockStorageProvisionerImage()).isEqualTo("rancher/local-path-provisioner:v0.0.35");
+        assertThat(config.getBlockStorageHelperImage()).isEqualTo("rancher/mirrored-library-busybox:1.37.0");
         assertThat(config.getMaxMemoryMib()).isEqualTo(0);
         assertThat(config.getMaxVcpus()).isEqualTo(0);
         assertThat(config.getImageTemplate()).isEmpty();
         assertThat(config.isImds()).isFalse();
         assertThat(config.isImdsPodNetwork()).isFalse();
+        assertThat(config.isVpcPodNetwork()).isFalse();
+        assertThat(config.getVpcPodPrefixes()).isEqualTo(2);
         assertThat(config.isIrsaSigningKey()).isTrue();
         assertThat(config.isPodIdentityWebhook()).isTrue();
         assertThat(config.isEmbeddedDns()).isTrue();
@@ -52,11 +56,15 @@ class EksConfigTest {
                 .ecrRegistryMirror(false)
                 .disableCni(true)
                 .defaultStorageClass(true)
+                .blockStorageProvisionerImage("registry.internal/local-path-provisioner:v0.0.35")
+                .blockStorageHelperImage("registry.internal/busybox:1.37.0")
                 .maxMemoryMib(2048)
                 .maxVcpus(2)
                 .imageTemplate("custom-registry.internal/k3s:v%s")
                 .imds(true)
                 .imdsPodNetwork(true)
+                .vpcPodNetwork(true)
+                .vpcPodPrefixes(4)
                 .irsaSigningKey(false)
                 .podIdentityWebhook(false)
                 .embeddedDns(false)
@@ -77,11 +85,15 @@ class EksConfigTest {
         assertThat(config.isEcrRegistryMirror()).isFalse();
         assertThat(config.isDisableCni()).isTrue();
         assertThat(config.isDefaultStorageClass()).isTrue();
+        assertThat(config.getBlockStorageProvisionerImage()).isEqualTo("registry.internal/local-path-provisioner:v0.0.35");
+        assertThat(config.getBlockStorageHelperImage()).isEqualTo("registry.internal/busybox:1.37.0");
         assertThat(config.getMaxMemoryMib()).isEqualTo(2048);
         assertThat(config.getMaxVcpus()).isEqualTo(2);
         assertThat(config.getImageTemplate()).contains("custom-registry.internal/k3s:v%s");
         assertThat(config.isImds()).isTrue();
         assertThat(config.isImdsPodNetwork()).isTrue();
+        assertThat(config.isVpcPodNetwork()).isTrue();
+        assertThat(config.getVpcPodPrefixes()).isEqualTo(4);
         assertThat(config.isIrsaSigningKey()).isFalse();
         assertThat(config.isPodIdentityWebhook()).isFalse();
         assertThat(config.isEmbeddedDns()).isFalse();
@@ -107,12 +119,16 @@ class EksConfigTest {
                 .containsEntry("FLOCI_SERVICES_EKS_ECR_REGISTRY_MIRROR", "true")
                 .containsEntry("FLOCI_SERVICES_EKS_DISABLE_CNI", "false")
                 .containsEntry("FLOCI_SERVICES_EKS_DEFAULT_STORAGE_CLASS", "false")
+                .containsEntry("FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE", "rancher/local-path-provisioner:v0.0.35")
+                .containsEntry("FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE", "rancher/mirrored-library-busybox:1.37.0")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_DOCKER_NETWORK")
                 .containsEntry("FLOCI_SERVICES_EKS_MAX_MEMORY_MIB", "0")
                 .containsEntry("FLOCI_SERVICES_EKS_MAX_VCPUS", "0")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_IMAGE_TEMPLATE")
                 .containsEntry("FLOCI_SERVICES_EKS_IMDS", "false")
                 .containsEntry("FLOCI_SERVICES_EKS_IMDS_POD_NETWORK", "false")
+                .containsEntry("FLOCI_SERVICES_EKS_VPC_POD_NETWORK", "false")
+                .containsEntry("FLOCI_SERVICES_EKS_VPC_POD_PREFIXES", "2")
                 .containsEntry("FLOCI_SERVICES_EKS_IRSA_SIGNING_KEY", "true")
                 .containsEntry("FLOCI_SERVICES_EKS_POD_IDENTITY_WEBHOOK", "true")
                 .containsEntry("FLOCI_SERVICES_EKS_EMBEDDED_DNS", "true")
@@ -136,11 +152,15 @@ class EksConfigTest {
                 .ecrRegistryMirror(false)
                 .disableCni(true)
                 .defaultStorageClass(true)
+                .blockStorageProvisionerImage("registry.internal/local-path-provisioner:v0.0.35")
+                .blockStorageHelperImage("registry.internal/busybox:1.37.0")
                 .maxMemoryMib(2048)
                 .maxVcpus(2)
                 .imageTemplate("custom-registry.internal/k3s:v%s")
                 .imds(true)
                 .imdsPodNetwork(true)
+                .vpcPodNetwork(true)
+                .vpcPodPrefixes(4)
                 .irsaSigningKey(false)
                 .podIdentityWebhook(false)
                 .embeddedDns(false)
@@ -163,11 +183,15 @@ class EksConfigTest {
                 .containsEntry("FLOCI_SERVICES_EKS_ECR_REGISTRY_MIRROR", "false")
                 .containsEntry("FLOCI_SERVICES_EKS_DISABLE_CNI", "true")
                 .containsEntry("FLOCI_SERVICES_EKS_DEFAULT_STORAGE_CLASS", "true")
+                .containsEntry("FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE", "registry.internal/local-path-provisioner:v0.0.35")
+                .containsEntry("FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE", "registry.internal/busybox:1.37.0")
                 .containsEntry("FLOCI_SERVICES_EKS_MAX_MEMORY_MIB", "2048")
                 .containsEntry("FLOCI_SERVICES_EKS_MAX_VCPUS", "2")
                 .containsEntry("FLOCI_SERVICES_EKS_IMAGE_TEMPLATE", "custom-registry.internal/k3s:v%s")
                 .containsEntry("FLOCI_SERVICES_EKS_IMDS", "true")
                 .containsEntry("FLOCI_SERVICES_EKS_IMDS_POD_NETWORK", "true")
+                .containsEntry("FLOCI_SERVICES_EKS_VPC_POD_NETWORK", "true")
+                .containsEntry("FLOCI_SERVICES_EKS_VPC_POD_PREFIXES", "4")
                 .containsEntry("FLOCI_SERVICES_EKS_IRSA_SIGNING_KEY", "false")
                 .containsEntry("FLOCI_SERVICES_EKS_POD_IDENTITY_WEBHOOK", "false")
                 .containsEntry("FLOCI_SERVICES_EKS_EMBEDDED_DNS", "false")
@@ -185,13 +209,24 @@ class EksConfigTest {
                 .containsEntry("FLOCI_SERVICES_EKS_ENABLED", "false")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_MOCK")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_PROVIDER")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_DEFAULT_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_API_SERVER_BASE_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_API_SERVER_MAX_PORT")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_ENDPOINT_MODE")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_IAM_AUTH_WEBHOOK")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_ECR_REGISTRY_MIRROR")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_DISABLE_CNI")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_DEFAULT_STORAGE_CLASS")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_BLOCK_STORAGE_PROVISIONER_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_BLOCK_STORAGE_HELPER_IMAGE")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_DOCKER_NETWORK")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_MAX_MEMORY_MIB")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_MAX_VCPUS")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_IMAGE_TEMPLATE")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_IMDS")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_IMDS_POD_NETWORK")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_VPC_POD_NETWORK")
+                .doesNotContainKey("FLOCI_SERVICES_EKS_VPC_POD_PREFIXES")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_IRSA_SIGNING_KEY")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_POD_IDENTITY_WEBHOOK")
                 .doesNotContainKey("FLOCI_SERVICES_EKS_EMBEDDED_DNS")
@@ -225,11 +260,15 @@ class EksConfigTest {
                 .ecrRegistryMirror(false)
                 .disableCni(true)
                 .defaultStorageClass(true)
+                .blockStorageProvisionerImage("registry.internal/local-path-provisioner:v0.0.35")
+                .blockStorageHelperImage("registry.internal/busybox:1.37.0")
                 .maxMemoryMib(2048)
                 .maxVcpus(2)
                 .imageTemplate("custom-registry.internal/k3s:v%s")
                 .imds(true)
                 .imdsPodNetwork(true)
+                .vpcPodNetwork(true)
+                .vpcPodPrefixes(4)
                 .irsaSigningKey(false)
                 .podIdentityWebhook(false)
                 .embeddedDns(false)
@@ -250,11 +289,15 @@ class EksConfigTest {
         assertThat(copy.isEcrRegistryMirror()).isFalse();
         assertThat(copy.isDisableCni()).isTrue();
         assertThat(copy.isDefaultStorageClass()).isTrue();
+        assertThat(copy.getBlockStorageProvisionerImage()).isEqualTo("registry.internal/local-path-provisioner:v0.0.35");
+        assertThat(copy.getBlockStorageHelperImage()).isEqualTo("registry.internal/busybox:1.37.0");
         assertThat(copy.getMaxMemoryMib()).isEqualTo(2048);
         assertThat(copy.getMaxVcpus()).isEqualTo(2);
         assertThat(copy.getImageTemplate()).contains("custom-registry.internal/k3s:v%s");
         assertThat(copy.isImds()).isTrue();
         assertThat(copy.isImdsPodNetwork()).isTrue();
+        assertThat(copy.isVpcPodNetwork()).isTrue();
+        assertThat(copy.getVpcPodPrefixes()).isEqualTo(4);
         assertThat(copy.isIrsaSigningKey()).isFalse();
         assertThat(copy.isPodIdentityWebhook()).isFalse();
         assertThat(copy.isEmbeddedDns()).isFalse();

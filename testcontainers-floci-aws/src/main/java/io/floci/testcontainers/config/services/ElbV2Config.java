@@ -4,6 +4,7 @@ import org.testcontainers.containers.Container;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Configuration for ELBv2 (Elastic Load Balancing v2)-specific container settings.
@@ -20,11 +21,13 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
     private static final boolean DEFAULT_MOCK = false;
     private static final boolean DEFAULT_BACKEND_KEEP_ALIVE = true;
     private static final int DEFAULT_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS = 60;
+    private static final AlbZoneRule DEFAULT_ALB_ZONE_RULE = AlbZoneRule.AWS;
 
     private final boolean mock;
     private final List<Integer> listenerPorts;
     private final boolean backendKeepAlive;
     private final int backendKeepAliveTimeoutSeconds;
+    private final AlbZoneRule albZoneRule;
 
     private ElbV2Config(Builder builder) {
         super(builder);
@@ -32,6 +35,7 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
         this.listenerPorts = List.copyOf(builder.listenerPorts);
         this.backendKeepAlive = builder.backendKeepAlive;
         this.backendKeepAliveTimeoutSeconds = builder.backendKeepAliveTimeoutSeconds;
+        this.albZoneRule = builder.albZoneRule;
     }
 
     /**
@@ -101,6 +105,15 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
         return backendKeepAliveTimeoutSeconds;
     }
 
+    /**
+     * Returns the minimum-zone policy for Application Load Balancer subnets.
+     *
+     * @return the ALB zone rule
+     */
+    public AlbZoneRule getAlbZoneRule() {
+        return albZoneRule;
+    }
+
     @Override
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_SERVICES_ELBV2_ENABLED", String.valueOf(isEnabled()));
@@ -109,7 +122,18 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
             container.withEnv("FLOCI_SERVICES_ELBV2_MOCK", String.valueOf(mock));
             container.withEnv("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE", String.valueOf(backendKeepAlive));
             container.withEnv("FLOCI_SERVICES_ELBV2_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS", String.valueOf(backendKeepAliveTimeoutSeconds));
+            container.withEnv("FLOCI_SERVICES_ELBV2_ALB_ZONE_RULE", albZoneRule.name().toLowerCase(Locale.ROOT).replace('_', '-'));
         }
+    }
+
+    /**
+     * Minimum-zone policy for Application Load Balancer subnets, see {@link Builder#albZoneRule(AlbZoneRule)}.
+     */
+    public enum AlbZoneRule {
+        /** As on AWS: two distinct ordinary Availability Zones in every region. */
+        AWS,
+        /** One Availability Zone is enough. */
+        ALLOW_SINGLE_ZONE
     }
 
     /**
@@ -121,6 +145,7 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
         private final List<Integer> listenerPorts = new ArrayList<>();
         private boolean backendKeepAlive = DEFAULT_BACKEND_KEEP_ALIVE;
         private int backendKeepAliveTimeoutSeconds = DEFAULT_BACKEND_KEEP_ALIVE_TIMEOUT_SECONDS;
+        private AlbZoneRule albZoneRule = DEFAULT_ALB_ZONE_RULE;
 
         private Builder() {
             // Allow instantiation only via ElbV2Config.builder()
@@ -137,6 +162,7 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
             this.listenerPorts.addAll(instance.getListenerPorts());
             this.backendKeepAlive = instance.isBackendKeepAlive();
             this.backendKeepAliveTimeoutSeconds = instance.getBackendKeepAliveTimeoutSeconds();
+            this.albZoneRule = instance.getAlbZoneRule();
         }
 
         /**
@@ -183,6 +209,19 @@ public class ElbV2Config extends AbstractServiceConfig<ElbV2Config.Builder> {
          */
         public Builder backendKeepAliveTimeoutSeconds(int backendKeepAliveTimeoutSeconds) {
             this.backendKeepAliveTimeoutSeconds = backendKeepAliveTimeoutSeconds;
+            return this;
+        }
+
+        /**
+         * Sets the minimum-zone policy that CreateLoadBalancer and SetSubnets apply to Application Load Balancer
+         * subnets in every region: {@link AlbZoneRule#AWS} requires two distinct ordinary Availability Zones, as AWS
+         * does, {@link AlbZoneRule#ALLOW_SINGLE_ZONE} permits one. Each subnet must still be in a different zone.
+         *
+         * @param albZoneRule the ALB zone rule (default {@link AlbZoneRule#AWS})
+         * @return this builder
+         */
+        public Builder albZoneRule(AlbZoneRule albZoneRule) {
+            this.albZoneRule = albZoneRule;
             return this;
         }
 

@@ -22,11 +22,15 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
     private static final int DEFAULT_PROXY_PORTS_COUNT = 10;
     private static final String DEFAULT_IMAGE = "valkey/valkey:8";
     private static final String DEFAULT_MEMCACHED_IMAGE = "memcached:1.6";
+    private static final boolean DEFAULT_SHELL_LESS_BACKEND = false;
+    private static final String DEFAULT_SHELL_LESS_BACKEND_DBFILENAME = "dump.rdb";
 
     private final int proxyBasePort;
     private final int proxyPortsCount;
     private final String defaultImage;
     private final String defaultMemcachedImage;
+    private final boolean shellLessBackend;
+    private final String shellLessBackendDbfilename;
     private final String dockerNetwork;
     private final String clusterAnnounceHostname;
 
@@ -36,6 +40,8 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
         this.proxyPortsCount = builder.proxyPortsCount;
         this.defaultImage = builder.defaultImage;
         this.defaultMemcachedImage = builder.defaultMemcachedImage;
+        this.shellLessBackend = builder.shellLessBackend;
+        this.shellLessBackendDbfilename = builder.shellLessBackendDbfilename;
         this.dockerNetwork = builder.dockerNetwork;
         this.clusterAnnounceHostname = builder.clusterAnnounceHostname;
     }
@@ -106,6 +112,25 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
     }
 
     /**
+     * Returns whether Redis and Valkey replication groups are started and snapshotted the way an image without a
+     * shell and CLI needs.
+     *
+     * @return {@code true} if the shell-less backend path is used
+     */
+    public boolean isShellLessBackend() {
+        return shellLessBackend;
+    }
+
+    /**
+     * Returns the name of the snapshot file the server loads from its data directory at startup.
+     *
+     * @return the snapshot file name
+     */
+    public String getShellLessBackendDbfilename() {
+        return shellLessBackendDbfilename;
+    }
+
+    /**
      * Returns the Docker network used for ElastiCache containers, or {@code null} if not set.
      *
      * @return the Docker network name, or {@code null}
@@ -137,6 +162,8 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
             container.withEnv("FLOCI_SERVICES_ELASTICACHE_PROXY_MAX_PORT", String.valueOf(getProxyMaxPort()));
             container.withEnv("FLOCI_SERVICES_ELASTICACHE_DEFAULT_IMAGE", defaultImage);
             container.withEnv("FLOCI_SERVICES_ELASTICACHE_DEFAULT_MEMCACHED_IMAGE", defaultMemcachedImage);
+            container.withEnv("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND", String.valueOf(shellLessBackend));
+            container.withEnv("FLOCI_SERVICES_ELASTICACHE_SHELL_LESS_BACKEND_DBFILENAME", shellLessBackendDbfilename);
 
             if (dockerNetwork != null) {
                 container.withEnv("FLOCI_SERVICES_ELASTICACHE_DOCKER_NETWORK", dockerNetwork);
@@ -171,6 +198,8 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
         private int proxyPortsCount = DEFAULT_PROXY_PORTS_COUNT;
         private String defaultImage = DEFAULT_IMAGE;
         private String defaultMemcachedImage = DEFAULT_MEMCACHED_IMAGE;
+        private boolean shellLessBackend = DEFAULT_SHELL_LESS_BACKEND;
+        private String shellLessBackendDbfilename = DEFAULT_SHELL_LESS_BACKEND_DBFILENAME;
         private String dockerNetwork;
         private String clusterAnnounceHostname;
 
@@ -189,6 +218,8 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
             this.proxyPortsCount = instance.getProxyPortsCount();
             this.defaultImage = instance.getDefaultImage();
             this.defaultMemcachedImage = instance.getDefaultMemcachedImage();
+            this.shellLessBackend = instance.isShellLessBackend();
+            this.shellLessBackendDbfilename = instance.getShellLessBackendDbfilename();
             this.dockerNetwork = instance.getDockerNetwork();
             this.clusterAnnounceHostname = instance.getClusterAnnounceHostname().orElse(null);
         }
@@ -225,6 +256,33 @@ public class ElastiCacheConfig extends AbstractServiceConfig<ElastiCacheConfig.B
          */
         public Builder defaultMemcachedImage(String defaultMemcachedImage) {
             this.defaultMemcachedImage = defaultMemcachedImage;
+            return this;
+        }
+
+        /**
+         * Sets whether the backend of a Redis or Valkey replication group is started and snapshotted the way an image
+         * with no shell and no CLI needs: server flags go to the container as arguments instead of the
+         * {@code VALKEY_EXTRA_FLAGS} hook, and a snapshot is taken with {@code SAVE} over the RESP connection and read
+         * out of the container through the Docker archive API. Never inferred from the image name.
+         *
+         * @param shellLessBackend {@code true} to use the shell-less backend path (default {@value DEFAULT_SHELL_LESS_BACKEND})
+         * @return this builder
+         */
+        public Builder shellLessBackend(boolean shellLessBackend) {
+            this.shellLessBackend = shellLessBackend;
+            return this;
+        }
+
+        /**
+         * Sets the name of the snapshot file the server loads from its data directory at startup. A restore places
+         * the snapshot under this name, and with {@link #shellLessBackend(boolean)} a snapshot export falls back to it
+         * when the server does not report {@code dbfilename}. Set it to the name the image's server uses.
+         *
+         * @param shellLessBackendDbfilename the snapshot file name (default {@value DEFAULT_SHELL_LESS_BACKEND_DBFILENAME})
+         * @return this builder
+         */
+        public Builder shellLessBackendDbfilename(String shellLessBackendDbfilename) {
+            this.shellLessBackendDbfilename = shellLessBackendDbfilename;
             return this;
         }
 
