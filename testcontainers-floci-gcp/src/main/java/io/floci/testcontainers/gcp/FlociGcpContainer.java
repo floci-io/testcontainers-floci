@@ -107,6 +107,7 @@ public class FlociGcpContainer extends AbstractFlociContainer<FlociGcpContainer>
     private final ServiceConfigRef<ServiceUsageConfig> serviceUsageConfig = registerServiceConfig(ServiceUsageConfig.builder().build());
     private final ServiceConfigRef<ResourceManagerConfig> resourceManagerConfig = registerServiceConfig(ResourceManagerConfig.builder().build());
     private final ServiceConfigRef<CloudBillingConfig> cloudBillingConfig = registerServiceConfig(CloudBillingConfig.builder().build());
+    private final ServiceConfigRef<BillingBudgetsConfig> billingBudgetsConfig = registerServiceConfig(BillingBudgetsConfig.builder().build());
     private final ServiceConfigRef<FirebaseAuthConfig> firebaseAuthConfig = registerServiceConfig(FirebaseAuthConfig.builder().build());
     private final ServiceConfigRef<BigQueryConfig> bigQueryConfig = registerServiceConfig(BigQueryConfig.builder().build());
 
@@ -875,6 +876,30 @@ public class FlociGcpContainer extends AbstractFlociContainer<FlociGcpContainer>
      */
     public FlociGcpContainer withCloudBillingConfig(Consumer<CloudBillingConfig.Builder> configurer) {
         return updateServiceConfig(cloudBillingConfig, configurer);
+    }
+
+    /**
+     * Returns the Cloud Billing Budgets configuration.
+     *
+     * @return the Cloud Billing Budgets configuration
+     */
+    public BillingBudgetsConfig getBillingBudgetsConfig() {
+        return billingBudgetsConfig.get();
+    }
+
+    /**
+     * Configures Cloud Billing Budgets.
+     *
+     * <pre>{@code
+     * new FlociGcpContainer()
+     *     .withBillingBudgetsConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link BillingBudgetsConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociGcpContainer withBillingBudgetsConfig(Consumer<BillingBudgetsConfig.Builder> configurer) {
+        return updateServiceConfig(billingBudgetsConfig, configurer);
     }
 
     /**

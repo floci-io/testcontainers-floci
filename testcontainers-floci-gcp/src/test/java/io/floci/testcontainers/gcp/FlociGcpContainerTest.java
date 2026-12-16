@@ -86,6 +86,7 @@ class FlociGcpContainerTest {
                     container.getServiceUsageConfig(),
                     container.getResourceManagerConfig(),
                     container.getCloudBillingConfig(),
+                    container.getBillingBudgetsConfig(),
                     container.getFirebaseAuthConfig(),
                     container.getBigQueryConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
