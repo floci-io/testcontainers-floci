@@ -321,6 +321,30 @@ class FlociAzContainerServicesConfigTest {
     }
 
     @Test
+    void shouldRemoveAParityOverrideWhenItIsCleared() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withParityConfig(cfg -> cfg.strictTokens(true).strictNames(false));
+            container.withParityConfig(cfg -> cfg.strictTokens(null));
+
+            assertThat(container.getParityConfig().getStrictTokens()).isEmpty();
+            assertThat(container.getEnvMap())
+                    .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS")
+                    .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES", "false");
+        }
+    }
+
+    @Test
+    void shouldKeepARawParityOverrideTheBuilderNeverSet() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withEnv("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
+            container.withParityConfig(cfg -> cfg.level(ParityConfig.Level.AZURE));
+
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
+        }
+    }
+
+    @Test
     void shouldWireTlsConfigIntoContainer() {
         assertConfigWired(
                 c -> c.withTlsConfig(cfg -> cfg.enabled(true)),

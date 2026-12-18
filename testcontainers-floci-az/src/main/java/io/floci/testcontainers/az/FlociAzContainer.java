@@ -314,8 +314,9 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
     public FlociAzContainer withParityConfig(Consumer<ParityConfig.Builder> configurer) {
         ParityConfig.Builder builder = parityConfig.toBuilder();
         configurer.accept(builder);
+        ParityConfig previous = parityConfig;
         this.parityConfig = builder.build();
-        parityConfig.applyEnvVarsToContainer(this);
+        parityConfig.applyEnvVarsToContainer(this, previous);
         return this;
     }
 
