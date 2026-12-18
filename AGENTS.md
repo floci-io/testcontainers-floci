@@ -151,7 +151,8 @@ Detection lives in `ControlPlane` (core), decided once per start and reset by `d
   -> `/_admin/reset`, aws tls-cert -> `/_floci/ca.pem`) decides for itself on its first call: a contract `404` is
   retried on the legacy path, kept only if it answers non-`404`; the choice is recorded per path until the next start.
 - A health body whose `cloud` names another cloud fails with "port 4566 answered as floci-az, expected floci (aws)".
-- aws and oci wait on `/_floci/init` (`Readiness.initReady()` / a custom predicate); az and gcp on health.
+- All clouds wait for `completed.ready` on the selected init path after health detection. Azure images without
+  init retain health-only readiness. OCI retains its explicit compatibility predicate for older signed images.
 - Unit tests: `ControlPlaneTest` (stub HTTP server). Integration: `ControlPlaneFallbackTest` per module, on both the
   contract and the pre-contract image.
 
