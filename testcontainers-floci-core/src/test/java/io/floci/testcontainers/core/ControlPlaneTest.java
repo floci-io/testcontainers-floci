@@ -131,6 +131,7 @@ class ControlPlaneTest {
     @Test
     void shouldWaitOnLegacyInitAfterSwitching() {
         server.answer("GET /_floci/health", 404, "");
+        server.answer("GET /_floci-oci/health", 200, "{\"status\":\"UP\"}");
         server.answerInTurn("GET /_floci-oci/init", 200, "{\"completed\":{\"ready\":false}}",
                 200, "{\"completed\":{\"ready\":true}}");
         ControlPlane controlPlane = controlPlane(OCI);
@@ -139,7 +140,8 @@ class ControlPlaneTest {
 
         assertThat(controlPlane.getMode()).isEqualTo(Mode.LEGACY);
         assertThat(server.requests())
-                .containsExactly("GET /_floci/health", "GET /_floci-oci/init", "GET /_floci-oci/init");
+                .containsExactly("GET /_floci/health", "GET /_floci-oci/health",
+                        "GET /_floci-oci/init", "GET /_floci-oci/init");
     }
 
     @Test
@@ -399,6 +401,30 @@ class ControlPlaneTest {
             assertThat(Readiness.initReady().isReady(new ControlPlane.Response(
                     java.net.URI.create(server.baseUrl()), 200, body))).isFalse();
         }
+    }
+
+    @Test
+    void shouldWaitForLegacyHealthBeforeReadyInit() {
+        server.answer("GET /_floci/health", 404, "");
+        server.answerInTurn("GET /_floci-gcp/health", 503, "{\"status\":\"DOWN\"}",
+                200, "{\"status\":\"UP\",\"cloud\":\"gcp\"}");
+        server.answer("GET /_floci-gcp/init", 200, "{\"completed\":{\"ready\":true}}");
+
+        controlPlane(GCP).awaitReady(Readiness.initReady(), TIMEOUT);
+
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci-gcp/health",
+                "GET /_floci-gcp/health", "GET /_floci-gcp/init");
+    }
+
+    @Test
+    void shouldRejectAnotherCloudOnLegacyHealthBeforeInit() {
+        server.answer("GET /_floci/health", 404, "");
+        server.answer("GET /_floci-gcp/health", 200, "{\"status\":\"UP\",\"cloud\":\"az\"}");
+        server.answer("GET /_floci-gcp/init", 200, "{\"completed\":{\"ready\":true}}");
+
+        assertThatThrownBy(() -> controlPlane(GCP).awaitReady(Readiness.initReady(), TIMEOUT))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("expected floci-gcp");
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci-gcp/health");
     }
 
     @Test

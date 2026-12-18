@@ -257,12 +257,22 @@ public final class ControlPlane {
         while (true) {
             try {
                 if (!probed) {
-                    Response health = get(descriptor.getHealthPath(), PROBE_TIMEOUT);
+                    Response health = get(mode == Mode.LEGACY
+                            ? descriptor.getLegacyControlPlanePaths().getHealthPath()
+                            : descriptor.getHealthPath(), PROBE_TIMEOUT);
                     lastAnswer = health;
-                    if (isHealthDecisive()) {
+                    if (mode == Mode.LEGACY) {
+                        if (!health.isNotFound()) {
+                            checkCloud(health);
+                        }
+                        probed = !readiness.requireHealthy || health.statusCode() == 200;
+                        if (readiness.getEndpoint() == Endpoint.HEALTH && readiness.isReady(health)) {
+                            return;
+                        }
+                    } else if (isHealthDecisive()) {
                         Mode detected = classify(health);
                         if (detected == Mode.LEGACY) {
-                            probed = true;
+                            probed = !readiness.requireHealthy;
                             continue;
                         }
                         if (detected == Mode.CONTRACT) {
