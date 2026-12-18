@@ -646,8 +646,8 @@ Every container talks to its emulator's control plane under `/_floci`, the same 
 
 | Purpose              | Contract path              | Used by                                             | Legacy fallback (images before the contract)                                          |
 |----------------------|----------------------------|-----------------------------------------------------|---------------------------------------------------------------------------------------|
-| Health / readiness   | `GET /_floci/health`       | the start-up wait (Azure, GCP)                      | GCP `/_floci-gcp/health`, OCI `/_floci-oci/health`; AWS and Azure use the same path   |
-| Hook-aware readiness | `GET /_floci/init`         | the start-up wait (AWS, OCI), until `"ready": true` | GCP `/_floci-gcp/init`, OCI `/_floci-oci/init`; older Azure has none (health is used) |
+| Health / readiness   | `GET /_floci/health`       | the first startup check (all clouds)                      | GCP `/_floci-gcp/health`, OCI `/_floci-oci/health`; AWS and Azure use the same path   |
+| Hook-aware readiness | `GET /_floci/init`         | startup then waits for boolean `completed.ready: true` (all clouds) | GCP `/_floci-gcp/init`, OCI `/_floci-oci/init`; older Azure has none (health is used) |
 | State reset          | `POST /_floci/state/reset` | `reset()`; any `2xx` counts                         | Azure `/_admin/reset` (`204`), GCP `/_floci-gcp/state/reset`, OCI `/_floci-oci/state/reset` |
 | TLS certificate      | `GET /_floci/tls-cert`     | `getTlsCertificate()`                               | AWS `/_floci/ca.pem`, GCP `/_floci-gcp/tls-cert`; OCI none (copied from the container) |
 
