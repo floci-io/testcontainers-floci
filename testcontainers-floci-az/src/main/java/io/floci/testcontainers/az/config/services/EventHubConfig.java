@@ -29,7 +29,7 @@ public class EventHubConfig extends AbstractServiceConfig<EventHubConfig.Builder
     private static final int DEFAULT_AMQP_TLS_PORT = 5671;
     private static final boolean DEFAULT_KAFKA_ENABLED = false;
     private static final int DEFAULT_KAFKA_PORT = 9093;
-    private static final String DEFAULT_ARTEMIS_IMAGE = "apache/activemq-artemis:2.44.0";
+    private static final String DEFAULT_ARTEMIS_IMAGE = "apache/artemis:2.57.0";
     private static final String DEFAULT_REDPANDA_IMAGE = "redpandadata/redpanda:latest";
     private static final String DEFAULT_CONSUMER_GROUPS = "$Default,my-consumer-group";
 
