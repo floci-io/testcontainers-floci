@@ -239,6 +239,8 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>athena</artifactId>
+            <!-- The contract emulator does not serve the newer Athena wire protocol yet. -->
+            <version>2.59.11</version>
             <scope>test</scope>
         </dependency>
         <dependency>
