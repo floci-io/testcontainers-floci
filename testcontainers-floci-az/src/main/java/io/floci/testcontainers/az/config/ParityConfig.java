@@ -321,10 +321,12 @@ public class ParityConfig {
         if (previous == null) {
             return;
         }
-        if (override.apply(previous) == null) {
+        Boolean previousValue = override.apply(previous);
+        if (previousValue == null) {
             return;
         }
-        container.getEnvMap().remove(variable);
+        // Leave a value a later withEnv call wrote: only the one the previous configuration wrote goes.
+        container.getEnvMap().remove(variable, String.valueOf(previousValue));
     }
 
     /**
