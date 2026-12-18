@@ -334,6 +334,18 @@ class FlociAzContainerServicesConfigTest {
     }
 
     @Test
+    void shouldKeepARawValueThatReplacedAClearedParityOverride() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withParityConfig(cfg -> cfg.strictTokens(true));
+            container.withEnv("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "false");
+            container.withParityConfig(cfg -> cfg.strictTokens(null));
+
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "false");
+        }
+    }
+
+    @Test
     void shouldKeepARawParityOverrideTheBuilderNeverSet() {
         try (FlociAzContainer container = new FlociAzContainer()) {
             container.withEnv("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
