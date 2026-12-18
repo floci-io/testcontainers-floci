@@ -97,7 +97,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
 
         descriptor.getDefaultEnv().forEach(this::withEnv);
         withLogLevel(DEFAULT_LOG_LEVEL);
-        waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.health())
+        waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.initReady())
                 .withStartupTimeout(DEFAULT_STARTUP_TIMEOUT));
     }
 

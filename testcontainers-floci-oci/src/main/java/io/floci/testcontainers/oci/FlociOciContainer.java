@@ -22,7 +22,6 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 
 /**
  * Testcontainers module for <a href="https://github.com/floci-io/floci-oci">Floci OCI</a> — a
@@ -82,7 +81,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
             .defaultEnv("FLOCI_OCI_TLS_HTTPS_PORT", "0")
             .build();
 
-    private static final Pattern READY_PATTERN = Pattern.compile("\"ready\"\\s*:\\s*true");
+    private static final ControlPlane.Readiness INIT_READINESS = ControlPlane.Readiness.initReady();
     private static final String NOT_AUTHENTICATED_CODE = "\"NotAuthenticated\"";
     private static final String SELF_SIGNED_CERT_PATH = "/app/data/tls/floci-selfsigned.crt";
 
@@ -149,7 +148,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
         // required (AuthConfig#requireSignature), older Floci OCI images also reject unsigned requests to their own
         // control-plane endpoints with 401 NotAuthenticated, which is then the best readiness signal available.
         waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.init(response ->
-                        (response.statusCode() == 200 && READY_PATTERN.matcher(response.body()).find())
+                        INIT_READINESS.isReady(response)
                                 || (response.statusCode() == 401 && response.body().contains(NOT_AUTHENTICATED_CODE))))
                 .withStartupTimeout(Duration.ofSeconds(60)));
 
