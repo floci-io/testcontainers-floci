@@ -19,7 +19,7 @@ class EventHubConfigTest {
         assertThat(config.getAmqpTlsPort()).isEqualTo(5671);
         assertThat(config.isKafkaEnabled()).isFalse();
         assertThat(config.getKafkaPort()).isEqualTo(9093);
-        assertThat(config.getArtemisImage()).isEqualTo("apache/activemq-artemis:2.44.0");
+        assertThat(config.getArtemisImage()).isEqualTo("apache/artemis:2.57.0");
         assertThat(config.getRedpandaImage()).isEqualTo("redpandadata/redpanda:latest");
         assertThat(config.getConsumerGroups()).isEqualTo("$Default,my-consumer-group");
     }
@@ -66,7 +66,7 @@ class EventHubConfigTest {
                 .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_AMQP_TLS_PORT", "5671")
                 .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_ENABLED", "false")
                 .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_KAFKA_PORT", "9093")
-                .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE", "apache/activemq-artemis:2.44.0")
+                .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_ARTEMIS_IMAGE", "apache/artemis:2.57.0")
                 .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_REDPANDA_IMAGE", "redpandadata/redpanda:latest")
                 .containsEntry("FLOCI_AZ_SERVICES_EVENT_HUB_CONSUMER_GROUPS", "$Default,my-consumer-group");
     }

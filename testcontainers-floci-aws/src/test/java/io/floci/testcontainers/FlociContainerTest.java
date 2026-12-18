@@ -225,6 +225,9 @@ class FlociContainerTest {
     @Test
     @Tag("integration")
     void shouldRunShutdownHooksWhenStopped(@TempDir Path temporaryDirectory) {
+        // The emulator may run as a different UID from the test JVM.
+        assertThat(temporaryDirectory.toFile().setWritable(true, false)).isTrue();
+        assertThat(temporaryDirectory.toFile().setExecutable(true, false)).isTrue();
         Path shutdownMarker = temporaryDirectory.resolve("completed");
         try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
                 .withFileSystemBind(temporaryDirectory.toString(), "/tmp/floci-shutdown", BindMode.READ_WRITE)) {
