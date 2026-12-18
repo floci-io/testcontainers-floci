@@ -1,5 +1,8 @@
 package io.floci.testcontainers;
 
+import com.github.dockerjava.api.command.CreateContainerCmd;
+import com.github.dockerjava.api.command.InspectContainerResponse;
+import com.github.dockerjava.api.model.ContainerConfig;
 import io.floci.testcontainers.config.*;
 import io.floci.testcontainers.config.services.*;
 import io.floci.testcontainers.core.AbstractFlociContainer;
@@ -14,12 +17,16 @@ import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -38,6 +45,13 @@ import java.util.function.Consumer;
  * host via their mapped ports, and are removed together with their volumes when the container is stopped.
  * Use {@link #withDockerSocket(boolean)} to override the Docker socket auto-detection, e.g. to opt out entirely
  * regardless of which services are enabled.
+ *
+ * <p>Floci builds the URLs it returns (SQS queue URLs, Lambda function URLs, the Spark Connect endpoint of an EMR
+ * session, dashboard links, …) from its base URL ({@code FLOCI_BASE_URL}). The container sets it to
+ * {@link #getEndpoint()}, the mapped port on the Docker host, so that these URLs can be opened from the tests. As the
+ * mapped port is only known once the container runs, Floci then starts from a script the container copies in after
+ * the start; see {@link #containerIsStarting(InspectContainerResponse, boolean)}. Setting {@code FLOCI_BASE_URL} or
+ * {@code FLOCI_HOSTNAME} via {@link #withEnv(String, String)} keeps that value and starts Floci directly.
  *
  * <pre>{@code
  * try (FlociContainer floci = new FlociContainer()) {
@@ -89,6 +103,12 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     private static final String DEFAULT_ACCESS_KEY = "test";
     private static final String DEFAULT_SECRET_KEY = "test";
 
+    private static final String BASE_URL_ENV_VAR = "FLOCI_BASE_URL";
+    private static final String HOSTNAME_ENV_VAR = "FLOCI_HOSTNAME";
+    private static final String START_SCRIPT = "/tmp/testcontainers-floci-start.sh";
+    // Copied after the script, so that the container never runs a script that is still being copied
+    private static final String START_SCRIPT_READY = START_SCRIPT + ".ready";
+
     private static final String AI_MOCK_CONFIG_FILE_PREFIX = "/tmp/floci-ai-mock-config-";
     private static final String AI_MOCK_CONFIG_FILE_SUFFIX = ".json";
 
@@ -96,6 +116,10 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     // or a generated path pointing at the content copied into the container (withAiMockConfig).
     private String aiMockConfigFile;
     private String aiMockConfig;
+
+    // The image's entrypoint and command, which the start script runs, while the current start passes the base URL;
+    // null otherwise
+    private List<String> startCommand;
 
     private TlsConfig tlsConfig = TlsConfig.builder().build();
     private StorageConfig storageConfig = StorageConfig.builder().build();
@@ -271,9 +295,77 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
         // ready-stage init hooks have run, so a started container means the hooks are done.
         waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.initReady())
                 .withStartupTimeout(STARTUP_TIMEOUT));
+        withCreateContainerCmdModifier(this::awaitStartScript);
 
         // Configure ports, env vars and file mounts
         applyAllConfigs();
+    }
+
+    /**
+     * Unless {@code FLOCI_BASE_URL} or {@code FLOCI_HOSTNAME} is set, makes the container wait for the start script
+     * that {@link #containerIsStarting(InspectContainerResponse, boolean)} copies in, and remembers the entrypoint and
+     * command (the caller's, or else the image's) for that script to run.
+     */
+    private void awaitStartScript(CreateContainerCmd cmd) {
+        startCommand = null;
+        if (getEnvMap().containsKey(BASE_URL_ENV_VAR) || getEnvMap().containsKey(HOSTNAME_ENV_VAR)) {
+            return;
+        }
+
+        // The image has been pulled by now
+        ContainerConfig image = dockerClient.inspectImageCmd(cmd.getImage()).exec().getConfig();
+        String[] entrypoint = cmd.getEntrypoint() != null ? cmd.getEntrypoint()
+                : image != null ? image.getEntrypoint() : null;
+        String[] command = cmd.getCmd() != null && cmd.getCmd().length > 0 ? cmd.getCmd()
+                : image != null ? image.getCmd() : null;
+
+        List<String> original = new ArrayList<>();
+        if (entrypoint != null) {
+            original.addAll(Arrays.asList(entrypoint));
+        }
+        if (command != null) {
+            original.addAll(Arrays.asList(command));
+        }
+        if (original.isEmpty()) {
+            logger.warn("The image {} names no entrypoint or command, so Floci keeps its default base URL",
+                    cmd.getImage());
+            return;
+        }
+
+        startCommand = original;
+        cmd.withEntrypoint("sh")
+                .withCmd("-c", "while [ ! -f " + START_SCRIPT_READY + " ]; do sleep 0.1; done; exec sh " + START_SCRIPT);
+    }
+
+    /**
+     * Passes the mapped address of the emulator port to Floci as its base URL ({@code FLOCI_BASE_URL}), from which it
+     * builds the URLs it returns: copies in the start script, which sets it and runs the image's entrypoint and
+     * command. A reused container is already running and keeps its address.
+     *
+     * @param containerInfo the container's state
+     * @param reused        whether a running container is reused
+     */
+    @Override
+    protected void containerIsStarting(InspectContainerResponse containerInfo, boolean reused) {
+        super.containerIsStarting(containerInfo, reused);
+        if (startCommand == null || reused) {
+            return;
+        }
+        copyFileToContainer(Transferable.of(startScript(getEndpoint(), startCommand).getBytes(StandardCharsets.UTF_8),
+                0755), START_SCRIPT);
+        copyFileToContainer(Transferable.of(new byte[0]), START_SCRIPT_READY);
+    }
+
+    static String startScript(String baseUrl, List<String> command) {
+        StringBuilder script = new StringBuilder("#!/bin/sh\n")
+                .append("export ").append(BASE_URL_ENV_VAR).append('=').append(shellQuote(baseUrl)).append('\n')
+                .append("exec");
+        command.forEach(part -> script.append(' ').append(shellQuote(part)));
+        return script.append('\n').toString();
+    }
+
+    private static String shellQuote(String value) {
+        return "'" + value.replace("'", "'\"'\"'") + "'";
     }
 
     /**

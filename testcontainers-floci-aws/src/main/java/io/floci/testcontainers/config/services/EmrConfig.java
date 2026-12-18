@@ -123,7 +123,7 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
     /**
      * Returns the runner mode of EMR steps.
      *
-     * <p>{@code immediate} completes each step by time without running anything; {@code docker} runs each Spark step's {@code spark-submit} (and, on a cluster with Hive, each Hive step's {@code hive}) in a container of the release's EMR Serverless image, which needs the Docker socket.
+     * <p>{@code immediate} completes each step by time without running anything; {@code docker} runs each Spark step's {@code spark-submit} (and, on a cluster with Hive, each Hive step's {@code hive}) in a container of the release's EMR Serverless image, and so it does with each session's Spark Connect server, which clients reach through Floci's own port at the endpoint {@code GetSessionEndpoint} returns. The {@code docker} mode needs the Docker socket, which the container then mounts on its own (see {@link EmrConfig#requiresDockerSocket()}).
      *
      * @return the runner mode of EMR steps
      */
@@ -337,7 +337,7 @@ public class EmrConfig extends AbstractServiceConfig<EmrConfig.Builder> {
         /**
          * Sets the runner mode of EMR steps.
          *
-         * <p>{@code immediate} completes each step by time without running anything; {@code docker} runs each Spark step's {@code spark-submit} (and, on a cluster with Hive, each Hive step's {@code hive}) in a container of the release's EMR Serverless image, which needs the Docker socket.
+         * <p>{@code immediate} completes each step by time without running anything; {@code docker} runs each Spark step's {@code spark-submit} (and, on a cluster with Hive, each Hive step's {@code hive}) in a container of the release's EMR Serverless image, and so it does with each session's Spark Connect server, which clients reach through Floci's own port at the endpoint {@code GetSessionEndpoint} returns. The {@code docker} mode needs the Docker socket, which the container then mounts on its own (see {@link EmrConfig#requiresDockerSocket()}).
          *
          * @param runnerMode the runner mode of EMR steps (default {@value DEFAULT_RUNNER_MODE})
          * @return this builder

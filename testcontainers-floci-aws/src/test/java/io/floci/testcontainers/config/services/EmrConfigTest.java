@@ -171,7 +171,9 @@ class EmrConfigTest {
     @Test
     void shouldRequireDockerSocketOnlyInDockerRunnerMode() {
         assertThat(EmrConfig.builder().build().requiresDockerSocket()).isFalse();
+        assertThat(EmrConfig.builder().runnerMode("immediate").build().requiresDockerSocket()).isFalse();
         assertThat(EmrConfig.builder().runnerMode("docker").build().requiresDockerSocket()).isTrue();
+        assertThat(EmrConfig.builder().runnerMode("DOCKER").build().requiresDockerSocket()).isTrue();
         assertThat(EmrConfig.builder().runnerMode("docker").enabled(false).build().requiresDockerSocket()).isFalse();
     }
 
