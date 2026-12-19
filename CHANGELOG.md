@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.18.1](https://github.com/floci-io/testcontainers-floci/compare/v2.18.0...v2.18.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* align modules with current stable emulator releases ([11fee5e](https://github.com/floci-io/testcontainers-floci/commit/11fee5e8ab4e3a0932cbe9f65281fbcf0bd469e4))
+* **ci:** handle read-only PR metadata publishing ([#633](https://github.com/floci-io/testcontainers-floci/issues/633)) ([1c9d410](https://github.com/floci-io/testcontainers-floci/commit/1c9d410c8389509c3e1e23bc87991612209f238f))
+* **core:** wait for initialization hooks during startup ([#632](https://github.com/floci-io/testcontainers-floci/issues/632)) ([7d0d92b](https://github.com/floci-io/testcontainers-floci/commit/7d0d92bbb4100b845ebfdbb3241c3cc8c5eb50a1))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+    * io.floci:testcontainers-floci-bom bumped to 2.18.1
+
 ## [2.18.0](https://github.com/floci-io/testcontainers-floci/compare/v2.17.0...v2.18.0) (2026-12-07)
 
 
