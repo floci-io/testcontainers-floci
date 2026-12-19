@@ -22,3 +22,13 @@ full alias table also includes duration conversions; these are not simple rename
 migration adds no duration API and must not send seconds/milliseconds unchanged to duration
 keys. The inventory describes newer core names; keeping the legacy names is necessary for
 published emulator images that still embed earlier core versions.
+
+The guard parses every inventory row. Deliberate identity exclusions are only AWS
+`ecr-base-uri` and `max-request-size`, which belong to cloud-specific configuration. Known
+duration aliases are excluded only after their conversion types are validated. A new identity
+alias or unknown conversion fails the check until the fixture/runtime mappings or documented
+exclusions are reviewed. Self-tests update the simulated source hash before mutating conversion
+rows, so they exercise conversion validation rather than only integrity checks.
+
+Dedicated-network helpers reject conflicting explicit network settings, including late writes,
+before joining an inconsistent network. Matching values and repeated selection remain valid.

@@ -567,4 +567,20 @@ class FlociContainerTest {
         }
     }
 
+    @Test
+    void shouldRejectConflictingDedicatedNetworkSettingsInEitherOrder() {
+        for (String key : new String[]{"FLOCI_DOCKER_NETWORK", "FLOCI_SERVICES_DOCKER_NETWORK"}) {
+            try (FlociContainer container = new FlociContainer().withEnv(key, "caller")) {
+                assertThatThrownBy(container::withDedicatedNetwork).isInstanceOf(IllegalStateException.class);
+                assertThat(container.getEnvMap()).containsEntry(key, "caller");
+            }
+            try (FlociContainer container = new FlociContainer().withDedicatedNetwork()) {
+                String network = container.getDedicatedNetworkName();
+                assertThatThrownBy(() -> container.withEnv(key, "other")).isInstanceOf(IllegalArgumentException.class);
+                container.withEnv(key, network).withDedicatedNetwork();
+                assertThat(container.getDedicatedNetworkName()).isEqualTo(network);
+            }
+        }
+    }
+
 }

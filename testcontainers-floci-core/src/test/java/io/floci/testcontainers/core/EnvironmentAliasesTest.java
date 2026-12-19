@@ -2,6 +2,8 @@ package io.floci.testcontainers.core;
 
 import org.junit.jupiter.api.Test;
 import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
+import org.testcontainers.shaded.com.fasterxml.jackson.core.type.TypeReference;
+import org.testcontainers.containers.GenericContainer;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,12 +19,14 @@ class EnvironmentAliasesTest {
         while (!Files.exists(root.resolve("contract/configuration-aliases.json"))) {
             root = root.getParent();
         }
-        var aliases = new ObjectMapper().readTree(Files.readString(root.resolve("contract/configuration-aliases.json")))
-                .get("aliases").fields();
-        while (aliases.hasNext()) {
-            var pair = aliases.next();
+        ObjectMapper mapper = new ObjectMapper();
+        Map<String, String> expected = mapper.convertValue(
+                mapper.readTree(Files.readString(root.resolve("contract/configuration-aliases.json"))).get("aliases"),
+                new TypeReference<Map<String, String>>() { });
+        assertThat(EnvironmentAliases.aliases()).containsExactlyInAnyOrderEntriesOf(expected);
+        for (Map.Entry<String, String> pair : expected.entrySet()) {
             String canonical = pair.getKey();
-            String legacy = pair.getValue().asText();
+            String legacy = pair.getValue();
             assertThat(EnvironmentAliases.legacy(canonical)).isEqualTo(legacy);
             try (TestFlociContainer container = new TestFlociContainer()) {
                 EnvironmentAliases.apply(container, canonical, "generated");
@@ -66,6 +70,36 @@ class EnvironmentAliasesTest {
             container.withEnv(container.getEnvMap());
             assertThat(container.getEnvMap()).containsEntry("FLOCI_DOCKER_NETWORK", "caller")
                     .containsEntry("FLOCI_SERVICES_DOCKER_NETWORK", "caller");
+        }
+    }
+
+    @Test
+    void shouldForgetExplicitValuesRemovedOrChangedThroughTheEnvironmentMap() {
+        try (TestFlociContainer container = new TestFlociContainer()) {
+            container.withEnv("FLOCI_TLS_HTTPS_PORT", "9443");
+            container.getEnvMap().clear();
+            EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", "8443");
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_TLS_HTTPS_PORT", "8443");
+            container.getEnvMap().put("FLOCI_TLS_AWS_HTTPS_PORT", "7443");
+            EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", "6443");
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_TLS_HTTPS_PORT", "7443")
+                    .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "7443");
+        }
+    }
+
+    @Test
+    void shouldReplaceOnlyOwnedGenericAliasesAndNoticeRawCallerChanges() {
+        try (GenericContainer<?> container = new GenericContainer<>(TestFlociContainer.IMAGE_NAME)) {
+            EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", "8443");
+            EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", "7443");
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_TLS_HTTPS_PORT", "7443");
+            container.withEnv("FLOCI_TLS_AWS_HTTPS_PORT", "9443");
+            EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", null);
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_TLS_HTTPS_PORT", "9443")
+                    .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "9443");
+            container.getEnvMap().clear();
+            EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", null);
+            assertThat(container.getEnvMap()).doesNotContainKeys("FLOCI_TLS_HTTPS_PORT", "FLOCI_TLS_AWS_HTTPS_PORT");
         }
     }
 

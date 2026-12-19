@@ -29,6 +29,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -68,7 +69,9 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     private static final String NAMESPACE_LABEL = "floci_namespace";
     private static final String NAMESPACE_PREFIX = "tc-";
 
-    private final Map<String, String> explicitAliasedEnvironment = new HashMap<>();
+    private final EnvironmentAliases.Overrides environmentOverrides = new EnvironmentAliases.Overrides();
+    private String dedicatedNetworkName;
+    private Network dedicatedNetwork;
 
     private final CloudDescriptor descriptor;
     private final ControlPlane controlPlane;
@@ -116,12 +119,17 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     public SELF withEnv(String key, String value) {
         String canonical = EnvironmentAliases.canonical(key);
         String legacy = EnvironmentAliases.legacy(canonical);
+        if (dedicatedNetworkName != null && canonical.equals(EnvironmentAliases.canonical(descriptor.getNetworkEnvVar()))
+                && !Objects.equals(dedicatedNetworkName, value)) {
+            throw new IllegalArgumentException("Docker network setting conflicts with the selected dedicated network");
+        }
         if (legacy == null) {
             return super.withEnv(key, value);
         }
-        explicitAliasedEnvironment.put(canonical, value);
+        environmentOverrides.explicit(getEnvMap(), canonical, value);
         super.withEnv(canonical, value);
         super.withEnv(legacy, value);
+        environmentOverrides.remember(getEnvMap(), canonical);
         return self();
     }
 
@@ -135,12 +143,8 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     public SELF withEnv(Map<String, String> environment) {
         Map<String, String> snapshot = new HashMap<>(environment);
         snapshot.forEach((key, value) -> {
-            if (!key.equals(EnvironmentAliases.canonical(key))) {
-                withEnv(key, value);
-            }
-        });
-        snapshot.forEach((key, value) -> {
-            if (key.equals(EnvironmentAliases.canonical(key))) {
+            String canonical = EnvironmentAliases.canonical(key);
+            if (key.equals(canonical) || !snapshot.containsKey(canonical)) {
                 withEnv(key, value);
             }
         });
@@ -150,7 +154,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     final void applyGeneratedEnvironment(String key, String value) {
         String canonical = EnvironmentAliases.canonical(key);
         String legacy = EnvironmentAliases.legacy(canonical);
-        String effective = explicitAliasedEnvironment.getOrDefault(canonical, value);
+        String effective = environmentOverrides.generated(getEnvMap(), canonical, value);
         if (effective == null) {
             getEnvMap().remove(canonical);
             if (legacy != null) {
@@ -162,6 +166,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
                 super.withEnv(legacy, effective);
             }
         }
+        environmentOverrides.remember(getEnvMap(), canonical);
     }
 
     /**
@@ -241,6 +246,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
      */
     @Override
     protected void configure() {
+        validateDedicatedNetwork();
         super.configure();
 
         Optional<Bind> dockerSocketBinding = findDockerSocketBinding();
@@ -549,13 +555,36 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
      * @return this container instance
      */
     public SELF withDedicatedNetwork() {
+        if (dedicatedNetworkName != null) {
+            validateDedicatedNetwork();
+            return self();
+        }
+        String canonical = EnvironmentAliases.canonical(descriptor.getNetworkEnvVar());
+        String legacy = EnvironmentAliases.legacy(canonical);
+        if (getEnvMap().containsKey(canonical) || (legacy != null && getEnvMap().containsKey(legacy))) {
+            throw new IllegalStateException("Explicit Docker network settings cannot be combined with a dedicated network");
+        }
         String networkName = "floci-network-" + uniqueShortId();
         Network network = Network.builder()
                 .createNetworkCmdModifier(cmd -> cmd.withName(networkName))
                 .build();
         withNetwork(network);
         applyGeneratedEnvironment(descriptor.getNetworkEnvVar(), networkName);
+        dedicatedNetworkName = networkName;
+        dedicatedNetwork = network;
         return self();
+    }
+
+    private void validateDedicatedNetwork() {
+        if (dedicatedNetworkName == null) {
+            return;
+        }
+        String canonical = EnvironmentAliases.canonical(descriptor.getNetworkEnvVar());
+        String legacy = EnvironmentAliases.legacy(canonical);
+        if (getNetwork() != dedicatedNetwork || !dedicatedNetworkName.equals(getEnvMap().get(canonical))
+                || (legacy != null && !dedicatedNetworkName.equals(getEnvMap().get(legacy)))) {
+            throw new IllegalStateException("Docker network configuration no longer matches the selected dedicated network");
+        }
     }
 
     /**
@@ -565,7 +594,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
      * @return the name of the dedicated Docker network, or {@code null} if not configured
      */
     public String getDedicatedNetworkName() {
-        return getEnvMap().get(descriptor.getNetworkEnvVar());
+        return dedicatedNetworkName;
     }
 
     /**

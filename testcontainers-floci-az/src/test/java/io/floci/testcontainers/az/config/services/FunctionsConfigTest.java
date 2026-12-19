@@ -114,4 +114,17 @@ class FunctionsConfigTest {
         assertThat(FunctionsConfig.builder().mocked(true).build().requiresDockerSocket()).isFalse();
         assertThat(FunctionsConfig.builder().enabled(false).mocked(false).build().requiresDockerSocket()).isFalse();
     }
+    @Test
+    void shouldPreserveGenericContainerCallerAliasesOnEnabledDisabledAndUnsetConfigurations() {
+        for (String key : new String[]{"FLOCI_AZ_DOCKER_HOST_OVERRIDE", "FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE"}) {
+            GenericContainer<?> container = genericContainer();
+            container.withEnv(key, "caller");
+            FunctionsConfig.builder().build().applyEnvVarsToContainer(container);
+            FunctionsConfig.builder().enabled(true).dockerHostOverride("generated").build().applyEnvVarsToContainer(container);
+            FunctionsConfig.builder().enabled(false).build().applyEnvVarsToContainer(container);
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_AZ_DOCKER_HOST_OVERRIDE", "caller")
+                    .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", "caller");
+        }
+    }
+
 }
