@@ -26,6 +26,7 @@ import java.net.InetSocketAddress;
 import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -67,7 +68,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     private static final String NAMESPACE_LABEL = "floci_namespace";
     private static final String NAMESPACE_PREFIX = "tc-";
 
-    private final Map<String, String> explicitAliasedEnvironment = new java.util.HashMap<>();
+    private final Map<String, String> explicitAliasedEnvironment = new HashMap<>();
 
     private final CloudDescriptor descriptor;
     private final ControlPlane controlPlane;
@@ -132,7 +133,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
      */
     @Override
     public SELF withEnv(Map<String, String> environment) {
-        Map<String, String> snapshot = new java.util.HashMap<>(environment);
+        Map<String, String> snapshot = new HashMap<>(environment);
         snapshot.forEach((key, value) -> {
             if (!key.equals(EnvironmentAliases.canonical(key))) {
                 withEnv(key, value);
