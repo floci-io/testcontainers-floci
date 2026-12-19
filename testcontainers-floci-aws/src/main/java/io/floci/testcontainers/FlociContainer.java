@@ -487,9 +487,7 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
      *
      * <ul>
      *     <li>{@code withDockerSocket(false)} — never mount the socket. Useful on hosts where mounting
-     *     it is broken or undesired (e.g. rootless Podman with SELinux, see
-     *     <a href="https://github.com/floci-io/testcontainers-floci/issues/223">#223</a>) and no
-     *     Docker-backed service is actually required.</li>
+     *     it is broken or undesired and no Docker-backed service is actually required.</li>
      *     <li>{@code withDockerSocket(true)} — always mount the socket, even if no currently enabled
      *     service is detected as needing it.</li>
      * </ul>

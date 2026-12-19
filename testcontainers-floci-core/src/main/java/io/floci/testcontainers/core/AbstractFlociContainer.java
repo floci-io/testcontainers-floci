@@ -1,19 +1,24 @@
 package io.floci.testcontainers.core;
 
+import com.github.dockerjava.api.command.CreateContainerCmd;
 import com.github.dockerjava.api.command.InspectContainerResponse;
 import com.github.dockerjava.api.command.InspectVolumeResponse;
 import com.github.dockerjava.api.exception.NotFoundException;
 import com.github.dockerjava.api.model.Bind;
 import com.github.dockerjava.api.model.Container;
+import com.github.dockerjava.api.model.HostConfig;
 import io.floci.testcontainers.core.config.services.AbstractServiceConfig;
 import io.floci.testcontainers.core.config.services.AbstractServiceConfigBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.event.Level;
 import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.BindMode;
 import org.testcontainers.containers.ContainerLaunchException;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
+import org.testcontainers.containers.SelinuxContext;
+import org.testcontainers.core.CreateContainerCmdModifier;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.ResourceReaper;
 import org.testcontainers.utility.TestcontainersConfiguration;
@@ -26,6 +31,7 @@ import java.net.InetSocketAddress;
 import java.security.cert.CertificateException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -41,7 +47,8 @@ import java.util.function.Consumer;
  *     and the wiring of their environment variables, exposed ports and file mounts into the container,</li>
  *     <li>{@link #disableAllServices()},</li>
  *     <li>mounting the host Docker socket only while an enabled service needs it, with an explicit
- *     {@link #withDockerSocket(boolean)} override,</li>
+ *     {@link #withDockerSocket(boolean)} override, and lifting SELinux label separation for the container while
+ *     it is mounted, so the emulator can use the socket on SELinux hosts (e.g. Podman machines),</li>
  *     <li>the log level, a dedicated Docker network and a graceful shutdown,</li>
  *     <li>a resource namespace per start, which the emulator puts on every container and volume it creates
  *     (label {@code floci_namespace}), so they are removed on {@link #stop()} and by Ryuk when the JVM dies,</li>
@@ -61,6 +68,7 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     private static final Logger logger = LoggerFactory.getLogger(AbstractFlociContainer.class);
 
     private static final String DOCKER_SOCKET_PATH = "/var/run/docker.sock";
+    private static final String SECURITY_OPT_LABEL_DISABLE = "label=disable";
     private static final int STOP_TIMEOUT_SECONDS = 30;
     private static final Level DEFAULT_LOG_LEVEL = Level.WARN;
     private static final Duration DEFAULT_STARTUP_TIMEOUT = Duration.ofSeconds(60);
@@ -73,6 +81,12 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
 
     // explicit override from withDockerSocket(), which takes full precedence over auto-detection
     private Boolean dockerSocketOverride;
+
+    // moved to the end of the create command modifiers in configure(), see disableSelinuxLabelsIfDockerSocketIsMounted()
+    private final CreateContainerCmdModifier selinuxLabelModifier = cmd -> {
+        disableSelinuxLabelsIfDockerSocketIsMounted(cmd);
+        return cmd;
+    };
 
     // the namespace generated for the current start; a caller-set namespace is never replaced
     private String generatedResourceNamespace;
@@ -183,8 +197,12 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
         Optional<Bind> dockerSocketBinding = findDockerSocketBinding();
         if (shouldBindDockerSocket()) {
             if (dockerSocketBinding.isEmpty()) {
-                // Allow creation of child container instances (e.g. for database or Kubernetes services)
-                withFileSystemBind(DockerClientFactory.instance().getRemoteDockerUnixSocketPath(), DOCKER_SOCKET_PATH);
+                // Allow creation of child container instances (e.g. for database or Kubernetes services).
+                // No SELinux relabel (":z"): it is refused on rootless Podman, and on rootful Podman it only
+                // relabels the docker.sock symlink, not the socket. Label separation is disabled instead, see
+                // disableSelinuxLabelsIfDockerSocketIsMounted().
+                addFileSystemBind(DockerClientFactory.instance().getRemoteDockerUnixSocketPath(), DOCKER_SOCKET_PATH,
+                        BindMode.READ_WRITE, SelinuxContext.NONE);
             }
         } else {
             dockerSocketBinding.ifPresent(bind -> getBinds().remove(bind));
@@ -193,6 +211,10 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
                 logger.warn("There are services requiring a Docker socket, but the Floci container is configured to not mount it. This may cause failures in those services.");
             }
         }
+
+        // Run last, so that a caller's modifier replacing the security options cannot drop "label=disable"
+        getCreateContainerCmdModifiers().remove(selinuxLabelModifier);
+        getCreateContainerCmdModifiers().add(selinuxLabelModifier);
     }
 
     /**
@@ -576,6 +598,33 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
 
     private Optional<Bind> findDockerSocketBinding() {
         return getBinds().stream().filter(b -> DOCKER_SOCKET_PATH.equals(b.getVolume().getPath())).findFirst();
+    }
+
+    /**
+     * Disables SELinux label separation ({@code --security-opt label=disable}) for the container while the Docker
+     * socket is mounted. A confined container may not connect to the runtime socket on an SELinux host, even as
+     * root, so every sibling container Floci starts would fail with {@code Permission denied}; this is what the Floci
+     * documentation recommends for SELinux hosts. A container holding the runtime socket already controls the host
+     * runtime, so the separation adds little for it. On hosts without SELinux the option has no effect. A
+     * {@code label} option set by the caller (e.g. via {@link #withCreateContainerCmdModifier(Consumer)}) is left
+     * untouched.
+     *
+     * @param cmd the create command, whose binds are already applied
+     */
+    static void disableSelinuxLabelsIfDockerSocketIsMounted(CreateContainerCmd cmd) {
+        HostConfig hostConfig = cmd.getHostConfig();
+        if (hostConfig == null || hostConfig.getBinds() == null
+                || Arrays.stream(hostConfig.getBinds()).noneMatch(b -> DOCKER_SOCKET_PATH.equals(b.getVolume().getPath()))) {
+            return;
+        }
+
+        List<String> securityOpts = hostConfig.getSecurityOpts() == null
+                ? new ArrayList<>()
+                : new ArrayList<>(hostConfig.getSecurityOpts());
+        if (securityOpts.stream().noneMatch(opt -> opt.startsWith("label=") || opt.startsWith("label:"))) {
+            securityOpts.add(SECURITY_OPT_LABEL_DISABLE);
+            hostConfig.withSecurityOpts(securityOpts);
+        }
     }
 
     private static String uniqueShortId() {

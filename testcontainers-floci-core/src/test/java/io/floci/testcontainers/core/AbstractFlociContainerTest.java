@@ -1,9 +1,16 @@
 package io.floci.testcontainers.core;
 
+import com.github.dockerjava.api.command.CreateContainerCmd;
+import com.github.dockerjava.api.model.Bind;
+import com.github.dockerjava.api.model.HostConfig;
+import com.github.dockerjava.api.model.SELContext;
 import org.junit.jupiter.api.Test;
 import org.slf4j.event.Level;
 import org.testcontainers.containers.TransferableCopyInspector;
 import org.testcontainers.utility.DockerImageName;
+
+import java.lang.reflect.Proxy;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
@@ -316,5 +323,82 @@ class AbstractFlociContainerTest {
             container.disableAllServices().configure();
             assertThat(container.getBinds()).noneMatch(b -> DOCKER_SOCKET_PATH.equals(b.getVolume().getPath()));
         }
+    }
+
+    @Test
+    void shouldBindDockerSocketWithoutSelinuxRelabel() {
+        try (TestFlociContainer container = new TestFlociContainer()) {
+            container.configure();
+
+            assertThat(container.getBinds())
+                    .filteredOn(b -> DOCKER_SOCKET_PATH.equals(b.getVolume().getPath()))
+                    .singleElement()
+                    .extracting(Bind::getSecMode)
+                    .isEqualTo(SELContext.none);
+        }
+    }
+
+    @Test
+    void shouldDisableSelinuxLabelsWhenDockerSocketIsBound() {
+        try (TestFlociContainer container = new TestFlociContainer()) {
+            container.configure();
+
+            HostConfig hostConfig = applyCreateContainerCmdModifiers(container);
+
+            assertThat(hostConfig.getSecurityOpts()).containsExactly("label=disable");
+        }
+    }
+
+    @Test
+    void shouldNotDisableSelinuxLabelsWhenDockerSocketIsNotBound() {
+        try (TestFlociContainer container = new TestFlociContainer()) {
+            container.withDockerSocket(false)
+                    .configure();
+
+            HostConfig hostConfig = applyCreateContainerCmdModifiers(container);
+
+            assertThat(hostConfig.getSecurityOpts()).isNull();
+        }
+    }
+
+    @Test
+    void shouldKeepCallerSecurityOptsWhenDisablingSelinuxLabels() {
+        try (TestFlociContainer container = new TestFlociContainer()) {
+            container.withCreateContainerCmdModifier(cmd -> cmd.getHostConfig()
+                            .withSecurityOpts(List.of("no-new-privileges")))
+                    .configure();
+
+            HostConfig hostConfig = applyCreateContainerCmdModifiers(container);
+
+            assertThat(hostConfig.getSecurityOpts()).containsExactlyInAnyOrder("no-new-privileges", "label=disable");
+        }
+    }
+
+    @Test
+    void shouldNotOverrideCallerSelinuxLabelOpt() {
+        HostConfig hostConfig = HostConfig.newHostConfig()
+                .withBinds(Bind.parse("/run/podman/podman.sock:" + DOCKER_SOCKET_PATH))
+                .withSecurityOpts(List.of("label=type:container_runtime_t"));
+
+        AbstractFlociContainer.disableSelinuxLabelsIfDockerSocketIsMounted(createContainerCmd(hostConfig));
+
+        assertThat(hostConfig.getSecurityOpts()).containsExactly("label=type:container_runtime_t");
+    }
+
+    /**
+     * Applies the container's binds and all its create-command modifiers to a fresh host config, in the same order as
+     * Testcontainers does when creating the container (binds first, modifiers afterwards).
+     */
+    private static HostConfig applyCreateContainerCmdModifiers(TestFlociContainer container) {
+        HostConfig hostConfig = HostConfig.newHostConfig().withBinds(container.getBinds());
+        CreateContainerCmd cmd = createContainerCmd(hostConfig);
+        container.getCreateContainerCmdModifiers().forEach(modifier -> modifier.modify(cmd));
+        return hostConfig;
+    }
+
+    private static CreateContainerCmd createContainerCmd(HostConfig hostConfig) {
+        return (CreateContainerCmd) Proxy.newProxyInstance(CreateContainerCmd.class.getClassLoader(),
+                new Class<?>[]{CreateContainerCmd.class},
+                (proxy, method, args) -> "getHostConfig".equals(method.getName()) ? hostConfig : null);
     }
 }
