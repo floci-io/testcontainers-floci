@@ -50,6 +50,10 @@ public class ParityConfig {
     private final Boolean locationNormalize;
     private final Boolean strictLocations;
     private final Boolean tenantScoping;
+    private final Boolean strictSearchKeys;
+    private final Boolean strictStorageKeys;
+    private final Boolean strictDiagnosticSettings;
+    private final Boolean strictStorageAccess;
 
     private ParityConfig(Builder builder) {
         this.level = builder.level;
@@ -64,6 +68,10 @@ public class ParityConfig {
         this.locationNormalize = builder.locationNormalize;
         this.strictLocations = builder.strictLocations;
         this.tenantScoping = builder.tenantScoping;
+        this.strictSearchKeys = builder.strictSearchKeys;
+        this.strictStorageKeys = builder.strictStorageKeys;
+        this.strictDiagnosticSettings = builder.strictDiagnosticSettings;
+        this.strictStorageAccess = builder.strictStorageAccess;
     }
 
     /**
@@ -216,6 +224,53 @@ public class ParityConfig {
     }
 
     /**
+     * Returns whether the data plane of a search service checks its caller: the service must exist, and an
+     * {@code api-key} must be one of its admin keys. When empty, it is on from {@link Level#STRICT}.
+     *
+     * @return the override, or {@link Optional#empty()} if it follows the level
+     */
+    public Optional<Boolean> getStrictSearchKeys() {
+        return Optional.ofNullable(strictSearchKeys);
+    }
+
+    /**
+     * Returns whether the Blob, Queue and Table data planes refuse a Shared Key, Shared Key Lite or account
+     * SAS request that none of the account's current keys signed, or a Shared Key request dated more than
+     * 15 minutes ago, and whether the Queue and Table data planes refuse a SAS outside its start and expiry
+     * time. When empty, it is on from {@link Level#STRICT}.
+     *
+     * @return the override, or {@link Optional#empty()} if it follows the level
+     */
+    public Optional<Boolean> getStrictStorageKeys() {
+        return Optional.ofNullable(strictStorageKeys);
+    }
+
+    /**
+     * Returns whether a diagnostic setting is refused as Azure refuses it: a category the scope does not
+     * offer, retention asked for, or a data sink another setting of the resource already uses for the same
+     * category. When empty, it is on from {@link Level#STRICT}.
+     *
+     * @return the override, or {@link Optional#empty()} if it follows the level
+     */
+    public Optional<Boolean> getStrictDiagnosticSettings() {
+        return Optional.ofNullable(strictDiagnosticSettings);
+    }
+
+    /**
+     * Returns whether the Blob, Queue and Table data planes refuse a request they cannot tie to a
+     * credential: an anonymous request (Blob serves one only where the container's public access level
+     * allows the read; Queue and Table have no public access), a Shared Key or account SAS no current
+     * account key signed, a service or user delegation SAS whose signature does not match or that does not
+     * grant the operation, and a Bearer token Floci Azure's Entra did not issue for storage. When empty, it
+     * is on from {@link Level#STRICT}.
+     *
+     * @return the override, or {@link Optional#empty()} if it follows the level
+     */
+    public Optional<Boolean> getStrictStorageAccess() {
+        return Optional.ofNullable(strictStorageAccess);
+    }
+
+    /**
      * Applies the parity environment variables to the given container. Overrides are only emitted when
      * set, so that they follow the level otherwise.
      *
@@ -235,6 +290,10 @@ public class ParityConfig {
         applyOverride(container, "LOCATION_NORMALIZE", locationNormalize);
         applyOverride(container, "STRICT_LOCATIONS", strictLocations);
         applyOverride(container, "TENANT_SCOPING", tenantScoping);
+        applyOverride(container, "STRICT_SEARCH_KEYS", strictSearchKeys);
+        applyOverride(container, "STRICT_STORAGE_KEYS", strictStorageKeys);
+        applyOverride(container, "STRICT_DIAGNOSTIC_SETTINGS", strictDiagnosticSettings);
+        applyOverride(container, "STRICT_STORAGE_ACCESS", strictStorageAccess);
     }
 
     private static void applyOverride(Container<?> container, String name, Boolean value) {
@@ -260,6 +319,10 @@ public class ParityConfig {
         private Boolean locationNormalize;
         private Boolean strictLocations;
         private Boolean tenantScoping;
+        private Boolean strictSearchKeys;
+        private Boolean strictStorageKeys;
+        private Boolean strictDiagnosticSettings;
+        private Boolean strictStorageAccess;
 
         private Builder() {
             // Allow instantiation only via ParityConfig.builder()
@@ -278,6 +341,10 @@ public class ParityConfig {
             this.locationNormalize = instance.locationNormalize;
             this.strictLocations = instance.strictLocations;
             this.tenantScoping = instance.tenantScoping;
+            this.strictSearchKeys = instance.strictSearchKeys;
+            this.strictStorageKeys = instance.strictStorageKeys;
+            this.strictDiagnosticSettings = instance.strictDiagnosticSettings;
+            this.strictStorageAccess = instance.strictStorageAccess;
         }
 
         /**
@@ -436,6 +503,61 @@ public class ParityConfig {
          */
         public Builder tenantScoping(Boolean tenantScoping) {
             this.tenantScoping = tenantScoping;
+            return this;
+        }
+
+        /**
+         * Sets whether the data plane of a search service checks its caller: the service must exist, and an
+         * {@code api-key} must be one of its admin keys. When not set, it is on from {@link Level#STRICT}.
+         *
+         * @param strictSearchKeys the override ({@code null} to follow the level)
+         * @return this builder
+         */
+        public Builder strictSearchKeys(Boolean strictSearchKeys) {
+            this.strictSearchKeys = strictSearchKeys;
+            return this;
+        }
+
+        /**
+         * Sets whether the Blob, Queue and Table data planes refuse a Shared Key, Shared Key Lite or
+         * account SAS request that none of the account's current keys signed, or a Shared Key request dated
+         * more than 15 minutes ago, and whether the Queue and Table data planes refuse a SAS outside its
+         * start and expiry time. When not set, it is on from {@link Level#STRICT}.
+         *
+         * @param strictStorageKeys the override ({@code null} to follow the level)
+         * @return this builder
+         */
+        public Builder strictStorageKeys(Boolean strictStorageKeys) {
+            this.strictStorageKeys = strictStorageKeys;
+            return this;
+        }
+
+        /**
+         * Sets whether a diagnostic setting is refused as Azure refuses it: a category the scope does not
+         * offer, retention asked for, or a data sink another setting of the resource already uses for the
+         * same category. When not set, it is on from {@link Level#STRICT}.
+         *
+         * @param strictDiagnosticSettings the override ({@code null} to follow the level)
+         * @return this builder
+         */
+        public Builder strictDiagnosticSettings(Boolean strictDiagnosticSettings) {
+            this.strictDiagnosticSettings = strictDiagnosticSettings;
+            return this;
+        }
+
+        /**
+         * Sets whether the Blob, Queue and Table data planes refuse a request they cannot tie to a
+         * credential: an anonymous request (Blob serves one only where the container's public access level
+         * allows the read; Queue and Table have no public access), a Shared Key or account SAS no current
+         * account key signed, a service or user delegation SAS whose signature does not match or that does
+         * not grant the operation, and a Bearer token Floci Azure's Entra did not issue for storage. When
+         * not set, it is on from {@link Level#STRICT}.
+         *
+         * @param strictStorageAccess the override ({@code null} to follow the level)
+         * @return this builder
+         */
+        public Builder strictStorageAccess(Boolean strictStorageAccess) {
+            this.strictStorageAccess = strictStorageAccess;
             return this;
         }
 

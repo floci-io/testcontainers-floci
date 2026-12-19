@@ -23,6 +23,10 @@ class ParityConfigTest {
         assertThat(config.getLocationNormalize()).isEmpty();
         assertThat(config.getStrictLocations()).isEmpty();
         assertThat(config.getTenantScoping()).isEmpty();
+        assertThat(config.getStrictSearchKeys()).isEmpty();
+        assertThat(config.getStrictStorageKeys()).isEmpty();
+        assertThat(config.getStrictDiagnosticSettings()).isEmpty();
+        assertThat(config.getStrictStorageAccess()).isEmpty();
     }
 
     @Test
@@ -40,6 +44,10 @@ class ParityConfigTest {
         assertThat(config.getLocationNormalize()).contains(false);
         assertThat(config.getStrictLocations()).contains(true);
         assertThat(config.getTenantScoping()).contains(false);
+        assertThat(config.getStrictSearchKeys()).contains(true);
+        assertThat(config.getStrictStorageKeys()).contains(false);
+        assertThat(config.getStrictDiagnosticSettings()).contains(true);
+        assertThat(config.getStrictStorageAccess()).contains(false);
     }
 
     @Test
@@ -59,7 +67,11 @@ class ParityConfigTest {
                 .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES")
                 .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE")
                 .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS")
-                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING");
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING")
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS")
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_KEYS")
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_DIAGNOSTIC_SETTINGS")
+                .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_ACCESS");
     }
 
     @Test
@@ -79,7 +91,11 @@ class ParityConfigTest {
                 .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES", "true")
                 .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE", "false")
                 .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS", "true")
-                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING", "false");
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING", "false")
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS", "true")
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_KEYS", "false")
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_DIAGNOSTIC_SETTINGS", "true")
+                .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_ACCESS", "false");
     }
 
     @Test
@@ -98,6 +114,10 @@ class ParityConfigTest {
         assertThat(copy.getLocationNormalize()).contains(false);
         assertThat(copy.getStrictLocations()).contains(true);
         assertThat(copy.getTenantScoping()).contains(false);
+        assertThat(copy.getStrictSearchKeys()).contains(true);
+        assertThat(copy.getStrictStorageKeys()).contains(false);
+        assertThat(copy.getStrictDiagnosticSettings()).contains(true);
+        assertThat(copy.getStrictStorageAccess()).contains(false);
     }
 
     private static ParityConfig customConfig() {
@@ -114,6 +134,10 @@ class ParityConfigTest {
                 .locationNormalize(false)
                 .strictLocations(true)
                 .tenantScoping(false)
+                .strictSearchKeys(true)
+                .strictStorageKeys(false)
+                .strictDiagnosticSettings(true)
+                .strictStorageAccess(false)
                 .build();
     }
 }
