@@ -114,8 +114,13 @@ jobs:
           sarif_file: trivy-results.sarif
           category: trivy
 
+      # Fork and Dependabot runs can have read-only tokens even with job-level write permissions.
       - name: Submit Dependency Snapshot
+        if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: advanced-security/maven-dependency-submission-action@a64327a7329c9939cf675e458452febe1894a70c # v6.0.1
+        with:
+          # Dependency review compares snapshots on the head branch, not the synthetic PR merge ref.
+          snapshot-ref: ${{ github.head_ref && format('refs/heads/{0}', github.head_ref) || github.ref }}
 
   # One test report over the unit job and all integration jobs
   report:
@@ -136,4 +141,7 @@ jobs:
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         with:
           report_paths: 'test-reports/**/TEST-*.xml'
-          comment: 'true'
+          # Keep annotations and the job summary when the token cannot create checks or PR comments.
+          annotate_only: ${{ github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
+          comment: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+          job_summary: 'true'
