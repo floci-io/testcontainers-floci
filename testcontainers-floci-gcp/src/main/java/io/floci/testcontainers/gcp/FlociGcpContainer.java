@@ -69,7 +69,7 @@ public class FlociGcpContainer extends AbstractFlociContainer<FlociGcpContainer>
                     .tlsCert("/_floci-gcp/tls-cert")
                     .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_GCP__LEVEL")
-            .networkEnvVar("FLOCI_GCP_SERVICES_DOCKER_NETWORK")
+            .networkEnvVar("FLOCI_GCP_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE")
             .tlsHttpsPortEnvVar("FLOCI_GCP_TLS_HTTPS_PORT")
             .defaultEnv("FLOCI_GCP_TLS_HTTPS_PORT", "0")

@@ -48,6 +48,7 @@ class FunctionsConfigTest {
                 .doesNotContainKey("FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH")
                 .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_EPHEMERAL", "false")
                 .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_CONTAINER_IDLE_TIMEOUT_SECONDS", "300")
+                .doesNotContainKey("FLOCI_AZ_DOCKER_HOST_OVERRIDE")
                 .doesNotContainKey("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE");
     }
 
@@ -69,6 +70,7 @@ class FunctionsConfigTest {
                 .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH", "/app/data/functions")
                 .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_EPHEMERAL", "true")
                 .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_CONTAINER_IDLE_TIMEOUT_SECONDS", "60")
+                .containsEntry("FLOCI_AZ_DOCKER_HOST_OVERRIDE", "host.docker.internal")
                 .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", "host.docker.internal");
     }
 
@@ -83,6 +85,7 @@ class FunctionsConfigTest {
                 .doesNotContainKey("FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH")
                 .doesNotContainKey("FLOCI_AZ_SERVICES_FUNCTIONS_EPHEMERAL")
                 .doesNotContainKey("FLOCI_AZ_SERVICES_FUNCTIONS_CONTAINER_IDLE_TIMEOUT_SECONDS")
+                .doesNotContainKey("FLOCI_AZ_DOCKER_HOST_OVERRIDE")
                 .doesNotContainKey("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE");
     }
 
@@ -111,4 +114,17 @@ class FunctionsConfigTest {
         assertThat(FunctionsConfig.builder().mocked(true).build().requiresDockerSocket()).isFalse();
         assertThat(FunctionsConfig.builder().enabled(false).mocked(false).build().requiresDockerSocket()).isFalse();
     }
+    @Test
+    void shouldPreserveGenericContainerCallerAliasesOnEnabledDisabledAndUnsetConfigurations() {
+        for (String key : new String[]{"FLOCI_AZ_DOCKER_HOST_OVERRIDE", "FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE"}) {
+            GenericContainer<?> container = genericContainer();
+            container.withEnv(key, "caller");
+            FunctionsConfig.builder().build().applyEnvVarsToContainer(container);
+            FunctionsConfig.builder().enabled(true).dockerHostOverride("generated").build().applyEnvVarsToContainer(container);
+            FunctionsConfig.builder().enabled(false).build().applyEnvVarsToContainer(container);
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_AZ_DOCKER_HOST_OVERRIDE", "caller")
+                    .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", "caller");
+        }
+    }
+
 }

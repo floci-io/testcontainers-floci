@@ -171,4 +171,23 @@ class FlociAzContainerTest {
                             + ";TableEndpoint=" + endpoint + "/devstoreaccount1-table;");
         }
     }
+    @Test
+    void shouldRemoveGeneratedHostAliasesAndKeepExplicitOverrides() {
+        try (FlociAzContainer container = new FlociAzContainer()
+                .withFunctionsConfig(config -> config.dockerHostOverride("generated"))) {
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_AZ_DOCKER_HOST_OVERRIDE", "generated")
+                    .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", "generated");
+            container.withFunctionsConfig(config -> config.dockerHostOverride(null));
+            assertThat(container.getEnvMap()).doesNotContainKeys("FLOCI_AZ_DOCKER_HOST_OVERRIDE",
+                    "FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE");
+            container.withEnv("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", "caller");
+            container.withFunctionsConfig(config -> config.dockerHostOverride("replacement"));
+            container.withFunctionsConfig(config -> config.enabled(false));
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_AZ_DOCKER_HOST_OVERRIDE", "caller")
+                    .containsEntry("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", "caller");
+        }
+    }
+
 }

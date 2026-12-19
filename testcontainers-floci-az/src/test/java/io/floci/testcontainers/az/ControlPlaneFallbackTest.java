@@ -27,6 +27,7 @@ class ControlPlaneFallbackTest {
 
     private static void assertControlPlane(String image, ControlPlane.Mode expectedMode) {
         try (FlociAzContainer container = new FlociAzContainer(image)
+                .withDedicatedNetwork()
                 .withTlsConfig(c -> c.enabled(true))) {
             container.start();
 
