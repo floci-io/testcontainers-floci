@@ -111,6 +111,11 @@
             <artifactId>azure-security-keyvault-secrets</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>com.azure</groupId>
+            <artifactId>azure-search-documents</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

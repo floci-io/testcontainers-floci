@@ -117,6 +117,8 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
     private final ServiceConfigRef<ResourceGraphConfig> resourceGraphConfig = registerServiceConfig(ResourceGraphConfig.builder().build());
     private final ServiceConfigRef<ManagementGroupsConfig> managementGroupsConfig = registerServiceConfig(ManagementGroupsConfig.builder().build());
     private final ServiceConfigRef<EmailConfig> emailConfig = registerServiceConfig(EmailConfig.builder().build());
+    private final ServiceConfigRef<SearchConfig> searchConfig = registerServiceConfig(SearchConfig.builder().build());
+    private final ServiceConfigRef<IotHubConfig> iotHubConfig = registerServiceConfig(IotHubConfig.builder().build());
 
     /**
      * Creates a new Floci Azure container with the default image ({@code floci/floci-az:latest}).
@@ -1184,5 +1186,55 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
      */
     public FlociAzContainer withEmailConfig(Consumer<EmailConfig.Builder> configurer) {
         return updateServiceConfig(emailConfig, configurer);
+    }
+
+    /**
+     * Returns the Azure AI Search configuration.
+     *
+     * @return the Search configuration
+     */
+    public SearchConfig getSearchConfig() {
+        return searchConfig.get();
+    }
+
+    /**
+     * Configures Azure AI Search ({@code Microsoft.Search/searchServices} and its data plane, with queries run on a
+     * Solr sidecar container).
+     *
+     * <pre>{@code
+     * new FlociAzContainer()
+     *     .withSearchConfig(c -> c.engineHeap("512m"));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link SearchConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociAzContainer withSearchConfig(Consumer<SearchConfig.Builder> configurer) {
+        return updateServiceConfig(searchConfig, configurer);
+    }
+
+    /**
+     * Returns the Azure IoT Hub configuration.
+     *
+     * @return the IoT Hub configuration
+     */
+    public IotHubConfig getIotHubConfig() {
+        return iotHubConfig.get();
+    }
+
+    /**
+     * Configures Azure IoT Hub ({@code Microsoft.Devices/IotHubs}: hubs, their shared access policies and the device
+     * identity registry).
+     *
+     * <pre>{@code
+     * new FlociAzContainer()
+     *     .withIotHubConfig(c -> c.enabled(false));
+     * }</pre>
+     *
+     * @param configurer a consumer that receives a {@link IotHubConfig.Builder} to modify
+     * @return this container instance
+     */
+    public FlociAzContainer withIotHubConfig(Consumer<IotHubConfig.Builder> configurer) {
+        return updateServiceConfig(iotHubConfig, configurer);
     }
 }

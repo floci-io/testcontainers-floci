@@ -50,6 +50,7 @@ public class ParityConfig {
     private final Boolean locationNormalize;
     private final Boolean strictLocations;
     private final Boolean tenantScoping;
+    private final Boolean strictSearchKeys;
 
     private ParityConfig(Builder builder) {
         this.level = builder.level;
@@ -64,6 +65,7 @@ public class ParityConfig {
         this.locationNormalize = builder.locationNormalize;
         this.strictLocations = builder.strictLocations;
         this.tenantScoping = builder.tenantScoping;
+        this.strictSearchKeys = builder.strictSearchKeys;
     }
 
     /**
@@ -216,6 +218,17 @@ public class ParityConfig {
     }
 
     /**
+     * Returns whether the data plane of an Azure AI Search service checks its caller: the service must
+     * exist, and an {@code api-key} must be one of its admin keys. When empty, it is on from
+     * {@link Level#STRICT}.
+     *
+     * @return the override, or {@link Optional#empty()} if it follows the level
+     */
+    public Optional<Boolean> getStrictSearchKeys() {
+        return Optional.ofNullable(strictSearchKeys);
+    }
+
+    /**
      * Applies the parity environment variables to the given container. Overrides are only emitted when
      * set, so that they follow the level otherwise.
      *
@@ -235,6 +248,7 @@ public class ParityConfig {
         applyOverride(container, "LOCATION_NORMALIZE", locationNormalize);
         applyOverride(container, "STRICT_LOCATIONS", strictLocations);
         applyOverride(container, "TENANT_SCOPING", tenantScoping);
+        applyOverride(container, "STRICT_SEARCH_KEYS", strictSearchKeys);
     }
 
     private static void applyOverride(Container<?> container, String name, Boolean value) {
@@ -260,6 +274,7 @@ public class ParityConfig {
         private Boolean locationNormalize;
         private Boolean strictLocations;
         private Boolean tenantScoping;
+        private Boolean strictSearchKeys;
 
         private Builder() {
             // Allow instantiation only via ParityConfig.builder()
@@ -278,6 +293,7 @@ public class ParityConfig {
             this.locationNormalize = instance.locationNormalize;
             this.strictLocations = instance.strictLocations;
             this.tenantScoping = instance.tenantScoping;
+            this.strictSearchKeys = instance.strictSearchKeys;
         }
 
         /**
@@ -436,6 +452,19 @@ public class ParityConfig {
          */
         public Builder tenantScoping(Boolean tenantScoping) {
             this.tenantScoping = tenantScoping;
+            return this;
+        }
+
+        /**
+         * Sets whether the data plane of an Azure AI Search service checks its caller: the service must
+         * exist, and an {@code api-key} must be one of its admin keys. When not set, it is on from
+         * {@link Level#STRICT}.
+         *
+         * @param strictSearchKeys the override ({@code null} to follow the level)
+         * @return this builder
+         */
+        public Builder strictSearchKeys(Boolean strictSearchKeys) {
+            this.strictSearchKeys = strictSearchKeys;
             return this;
         }
 
