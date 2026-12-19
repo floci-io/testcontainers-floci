@@ -24,7 +24,7 @@ class FlociAzContainerDescriptorTest {
         assertThat(FlociAzContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_admin/reset");
         assertThat(FlociAzContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).contains("/_floci/tls-cert");
         assertThat(FlociAzContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_FLOCI_AZ__LEVEL");
-        assertThat(FlociAzContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_AZ_SERVICES_DOCKER_NETWORK");
+        assertThat(FlociAzContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_AZ_DOCKER_NETWORK");
         assertThat(FlociAzContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE");
         assertThat(FlociAzContainer.DESCRIPTOR.getTlsHttpsPortEnvVar()).isEqualTo("FLOCI_AZ_TLS_HTTPS_PORT");
     }

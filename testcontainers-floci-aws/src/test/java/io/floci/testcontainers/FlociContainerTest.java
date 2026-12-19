@@ -554,4 +554,17 @@ class FlociContainerTest {
             assertThat(TransferableCopyInspector.contentCopiedTo(container, containerPath)).contains(fileContent);
         }
     }
+    @Test
+    void shouldPreserveExplicitTlsPortAcrossConfigurationReplacement() {
+        try (FlociContainer container = new FlociContainer()
+                .withEnv("FLOCI_TLS_AWS_HTTPS_PORT", "9443")
+                .withTlsConfig(config -> config.enabled(true).awsHttpsPort(8443))) {
+            container.withTlsConfig(config -> config.awsHttpsPort(8444));
+            container.withTlsConfig(config -> config.enabled(false));
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_TLS_HTTPS_PORT", "9443")
+                    .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "9443");
+        }
+    }
+
 }

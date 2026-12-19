@@ -67,6 +67,8 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
     private static final String NAMESPACE_LABEL = "floci_namespace";
     private static final String NAMESPACE_PREFIX = "tc-";
 
+    private final Map<String, String> explicitAliasedEnvironment = new java.util.HashMap<>();
+
     private final CloudDescriptor descriptor;
     private final ControlPlane controlPlane;
     private final List<ServiceConfigRef<?>> serviceConfigs = new ArrayList<>();
@@ -95,10 +97,70 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
         this.controlPlane = new ControlPlane(descriptor,
                 () -> String.format("http://%s:%d", getHost(), getMappedPort(descriptor.getPort())));
 
-        descriptor.getDefaultEnv().forEach(this::withEnv);
+        descriptor.getDefaultEnv().forEach(this::applyGeneratedEnvironment);
         withLogLevel(DEFAULT_LOG_LEVEL);
         waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.initReady())
                 .withStartupTimeout(DEFAULT_STARTUP_TIMEOUT));
+    }
+
+    /**
+     * Sets an explicit environment value. An alias and its canonical name are one setting; the last explicit call
+     * wins over generated configuration in either order. In a map containing both names, the canonical value wins.
+     *
+     * @param key the environment variable
+     * @param value its value
+     * @return this container
+     */
+    @Override
+    public SELF withEnv(String key, String value) {
+        String canonical = EnvironmentAliases.canonical(key);
+        String legacy = EnvironmentAliases.legacy(canonical);
+        if (legacy == null) {
+            return super.withEnv(key, value);
+        }
+        explicitAliasedEnvironment.put(canonical, value);
+        super.withEnv(canonical, value);
+        super.withEnv(legacy, value);
+        return self();
+    }
+
+    /**
+     * Applies explicit environment values, preferring a canonical spelling when both are present.
+     *
+     * @param environment the caller's environment
+     * @return this container
+     */
+    @Override
+    public SELF withEnv(Map<String, String> environment) {
+        Map<String, String> snapshot = new java.util.HashMap<>(environment);
+        snapshot.forEach((key, value) -> {
+            if (!key.equals(EnvironmentAliases.canonical(key))) {
+                withEnv(key, value);
+            }
+        });
+        snapshot.forEach((key, value) -> {
+            if (key.equals(EnvironmentAliases.canonical(key))) {
+                withEnv(key, value);
+            }
+        });
+        return self();
+    }
+
+    final void applyGeneratedEnvironment(String key, String value) {
+        String canonical = EnvironmentAliases.canonical(key);
+        String legacy = EnvironmentAliases.legacy(canonical);
+        String effective = explicitAliasedEnvironment.getOrDefault(canonical, value);
+        if (effective == null) {
+            getEnvMap().remove(canonical);
+            if (legacy != null) {
+                getEnvMap().remove(legacy);
+            }
+        } else {
+            super.withEnv(canonical, effective);
+            if (legacy != null) {
+                super.withEnv(legacy, effective);
+            }
+        }
     }
 
     /**
@@ -491,7 +553,8 @@ public abstract class AbstractFlociContainer<SELF extends AbstractFlociContainer
                 .createNetworkCmdModifier(cmd -> cmd.withName(networkName))
                 .build();
         withNetwork(network);
-        return withEnv(descriptor.getNetworkEnvVar(), networkName);
+        applyGeneratedEnvironment(descriptor.getNetworkEnvVar(), networkName);
+        return self();
     }
 
     /**

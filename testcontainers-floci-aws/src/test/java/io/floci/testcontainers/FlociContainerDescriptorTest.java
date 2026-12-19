@@ -24,9 +24,9 @@ class FlociContainerDescriptorTest {
         assertThat(FlociContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_floci/state/reset");
         assertThat(FlociContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).contains("/_floci/ca.pem");
         assertThat(FlociContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_GITHUB_HECTORVENT__LEVEL");
-        assertThat(FlociContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_SERVICES_DOCKER_NETWORK");
+        assertThat(FlociContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_DOCKER_NETWORK");
         assertThat(FlociContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_DOCKER_RESOURCE_NAMESPACE");
-        assertThat(FlociContainer.DESCRIPTOR.getTlsHttpsPortEnvVar()).isEqualTo("FLOCI_TLS_AWS_HTTPS_PORT");
+        assertThat(FlociContainer.DESCRIPTOR.getTlsHttpsPortEnvVar()).isEqualTo("FLOCI_TLS_HTTPS_PORT");
         assertThat(FlociContainer.DESCRIPTOR.getDefaultEnv()).isEmpty();
     }
 
