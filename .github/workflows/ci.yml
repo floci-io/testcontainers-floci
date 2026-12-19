@@ -118,6 +118,9 @@ jobs:
       - name: Submit Dependency Snapshot
         if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: advanced-security/maven-dependency-submission-action@a64327a7329c9939cf675e458452febe1894a70c # v6.0.1
+        with:
+          # Dependency review compares snapshots on the head branch, not the synthetic PR merge ref.
+          snapshot-ref: ${{ github.head_ref && format('refs/heads/{0}', github.head_ref) || github.ref }}
 
   # One test report over the unit job and all integration jobs
   report:
