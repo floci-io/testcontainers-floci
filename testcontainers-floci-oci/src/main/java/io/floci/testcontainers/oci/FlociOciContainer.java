@@ -75,7 +75,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
                     .reset("/_floci-oci/state/reset")
                     .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_OCI__LEVEL")
-            .networkEnvVar("FLOCI_OCI_SERVICES_DOCKER_NETWORK")
+            .networkEnvVar("FLOCI_OCI_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE")
             .tlsHttpsPortEnvVar("FLOCI_OCI_TLS_HTTPS_PORT")
             .defaultEnv("FLOCI_OCI_TLS_HTTPS_PORT", "0")

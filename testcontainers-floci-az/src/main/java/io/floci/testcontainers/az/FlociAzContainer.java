@@ -66,7 +66,7 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
                     .tlsCert("/_floci/tls-cert")
                     .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_AZ__LEVEL")
-            .networkEnvVar("FLOCI_AZ_SERVICES_DOCKER_NETWORK")
+            .networkEnvVar("FLOCI_AZ_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_AZ_DOCKER_RESOURCE_NAMESPACE")
             .tlsHttpsPortEnvVar("FLOCI_AZ_TLS_HTTPS_PORT")
             .defaultEnv("FLOCI_AZ_DOCKER_ENDPOINT_MODE", "published")

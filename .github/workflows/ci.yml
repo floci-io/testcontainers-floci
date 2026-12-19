@@ -11,6 +11,14 @@ permissions:
       contents: read
 
 jobs:
+  configuration-contract:
+    name: Configuration contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check pinned core configuration aliases
+        run: python3 scripts/check-config-contract.py --self-test
+
   # Unit tests of all modules: every test not tagged "integration", no Docker needed
   unit:
     runs-on: ubuntu-latest

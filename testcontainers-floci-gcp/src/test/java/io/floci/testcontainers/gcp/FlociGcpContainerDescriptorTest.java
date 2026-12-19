@@ -24,7 +24,7 @@ class FlociGcpContainerDescriptorTest {
         assertThat(FlociGcpContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_floci-gcp/state/reset");
         assertThat(FlociGcpContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).contains("/_floci-gcp/tls-cert");
         assertThat(FlociGcpContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_FLOCI_GCP__LEVEL");
-        assertThat(FlociGcpContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_GCP_SERVICES_DOCKER_NETWORK");
+        assertThat(FlociGcpContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_GCP_DOCKER_NETWORK");
         assertThat(FlociGcpContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_GCP_DOCKER_RESOURCE_NAMESPACE");
         assertThat(FlociGcpContainer.DESCRIPTOR.getTlsHttpsPortEnvVar()).isEqualTo("FLOCI_GCP_TLS_HTTPS_PORT");
     }
