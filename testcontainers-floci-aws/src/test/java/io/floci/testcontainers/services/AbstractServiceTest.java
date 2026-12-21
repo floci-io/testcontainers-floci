@@ -43,6 +43,9 @@ abstract class AbstractServiceTest {
         floci.withElbV2Config(c -> c.listenerPort(LB_LISTENER_PORT))
                 // advertise the MSK brokers' host listener on the Docker host, where the test JVM can reach it
                 .withMskConfig(c -> c.bootstrapHostname(floci.getHost()))
+                // return ECR repository URIs on the Docker host and port (localhost:<port>/...), which the Docker
+                // daemon reaches over HTTP, instead of *.localhost hostnames it would pull from over HTTPS
+                .withEcrConfig(c -> c.uriStyle("path"))
                 .start();
 
         // Floci speaks JSON 1.1 — disable CBOR which is used by some service clients (e.g. Kinesis SDK) as default
