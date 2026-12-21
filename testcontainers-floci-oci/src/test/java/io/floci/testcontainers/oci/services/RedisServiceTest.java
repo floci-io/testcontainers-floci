@@ -10,13 +10,20 @@ import com.oracle.bmc.redis.requests.GetRedisClusterRequest;
 import com.oracle.bmc.redis.requests.GetWorkRequestRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
 import io.floci.testcontainers.oci.TestNetworking;
+import io.floci.testcontainers.oci.TestTls;
 import org.junit.jupiter.api.Test;
 
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
@@ -53,7 +60,7 @@ class RedisServiceTest extends AbstractServiceTest {
                 try {
                     assertThat(cluster.getLifecycleState()).isEqualTo(RedisCluster.LifecycleState.Active);
                     // the Valkey container is published by Floci OCI on the Docker host
-                    assertThat(ping(container.getHost(), CLUSTER_PORT)).isEqualTo("+PONG");
+                    assertThat(ping(container, cluster)).isEqualTo("+PONG");
                 } finally {
                     clusters.deleteRedisCluster(DeleteRedisClusterRequest.builder()
                             .redisClusterId(cluster.getId())
@@ -88,18 +95,28 @@ class RedisServiceTest extends AbstractServiceTest {
                 .build()).getRedisCluster();
     }
 
-    /**
-     * Sends an inline RESP {@code PING} and returns the first line of the reply.
-     */
-    private static String ping(String host, int port) throws Exception {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), 5000);
-            socket.setSoTimeout(5000);
-            OutputStream out = socket.getOutputStream();
-            out.write("PING\r\n".getBytes(StandardCharsets.UTF_8));
-            out.flush();
-            return new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
-                    .readLine();
+    /** Sends RESP PING over TLS, verifying the sidecar CA and the SDK-returned server name. */
+    private static String ping(FlociOciContainer container, RedisCluster cluster) throws Exception {
+        HttpResponse<String> ca = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build().send(
+                HttpRequest.newBuilder(URI.create(container.getEndpoint() + "/_floci/sidecar-ca"))
+                        .timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(ca.statusCode()).isEqualTo(200);
+        assertThat(cluster.getPrimaryFqdn()).isNotBlank();
+        try (Socket plain = new Socket()) {
+            plain.connect(new InetSocketAddress(container.getHost(), CLUSTER_PORT), 5000);
+            try (SSLSocket socket = (SSLSocket) TestTls.sslContextTrusting(ca.body()).getSocketFactory()
+                    .createSocket(plain, cluster.getPrimaryFqdn(), CLUSTER_PORT, true)) {
+                SSLParameters parameters = socket.getSSLParameters();
+                parameters.setEndpointIdentificationAlgorithm("HTTPS");
+                socket.setSSLParameters(parameters);
+                socket.setSoTimeout(5000);
+                socket.startHandshake();
+                OutputStream out = socket.getOutputStream();
+                out.write("PING\r\n".getBytes(StandardCharsets.UTF_8));
+                out.flush();
+                return new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
+                        .readLine();
+            }
         }
     }
 }
