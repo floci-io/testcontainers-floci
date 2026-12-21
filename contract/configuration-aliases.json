@@ -1,0 +1,14 @@
+{
+  "coreSource": "https://github.com/floci-io/floci-core/blob/0b7b672ddeac3889d4751b39014737f6eff3cc19/contract/config-keys/legacy-keys.md",
+  "scope": "Identity aliases emitted by the client; duration aliases require conversion and are excluded.",
+  "aliases": {
+    "FLOCI_DOCKER_NETWORK": "FLOCI_SERVICES_DOCKER_NETWORK",
+    "FLOCI_AZ_DOCKER_NETWORK": "FLOCI_AZ_SERVICES_DOCKER_NETWORK",
+    "FLOCI_GCP_DOCKER_NETWORK": "FLOCI_GCP_SERVICES_DOCKER_NETWORK",
+    "FLOCI_OCI_DOCKER_NETWORK": "FLOCI_OCI_SERVICES_DOCKER_NETWORK",
+    "FLOCI_DOCKER_HOST_OVERRIDE": "FLOCI_SERVICES_LAMBDA_DOCKER_HOST_OVERRIDE",
+    "FLOCI_AZ_DOCKER_HOST_OVERRIDE": "FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE",
+    "FLOCI_TLS_HTTPS_PORT": "FLOCI_TLS_AWS_HTTPS_PORT"
+  },
+  "inventorySha256": "55187521ff613c123a5c67f326a92e5b5290b3475a7f169151138c3c0c060e46"
+}

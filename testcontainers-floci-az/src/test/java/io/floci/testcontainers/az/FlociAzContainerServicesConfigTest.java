@@ -335,6 +335,14 @@ class FlociAzContainerServicesConfigTest {
     }
 
     @Test
+    void shouldWireStrictStorageAccessIntoContainer() {
+        assertConfigWired(
+                c -> c.withParityConfig(cfg -> cfg.strictStorageAccess(true)),
+                c -> c.getParityConfig().getStrictStorageAccess(), Optional.of(true),
+                "FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_ACCESS", "true");
+    }
+
+    @Test
     void shouldWireTlsConfigIntoContainer() {
         assertConfigWired(
                 c -> c.withTlsConfig(cfg -> cfg.enabled(true)),

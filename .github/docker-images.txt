@@ -3,13 +3,13 @@
 # other file in the repository names a pinned tag. One image:tag per line under a [set] header; '#' comments and
 # blank lines are ignored. The library defaults stay the floating latest tag of each image.
 
-# The whole integration suite runs on these: the first release of each emulator that serves the /_floci
+# The whole integration suite runs on these: stable releases of each emulator that serve the /_floci
 # control-plane contract.
 [contract]
-floci/floci:2.6.0
-floci/floci-az:0.18.0
-floci/floci-gcp:0.14.0
-floci/floci-oci:0.7.0
+floci/floci:2.7.0
+floci/floci-az:0.20.0
+floci/floci-gcp:0.16.0
+floci/floci-oci:0.9.1
 
 # Images released before the /_floci contract. Only the ControlPlaneFallbackTest of each module runs on these, to
 # keep the legacy control-plane fallback covered. Image bumps leave them alone.
