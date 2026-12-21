@@ -5,6 +5,7 @@ import org.testcontainers.containers.GenericContainer;
 
 import static io.floci.testcontainers.core.testing.ContainerUtils.genericContainer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 class ParityConfigTest {
 
@@ -118,6 +119,31 @@ class ParityConfigTest {
         assertThat(copy.getStrictStorageKeys()).contains(false);
         assertThat(copy.getStrictDiagnosticSettings()).contains(true);
         assertThat(copy.getStrictStorageAccess()).contains(false);
+    }
+
+    @Test
+    void shouldListNoOverrideEnvVarsByDefault() {
+        assertThat(ParityConfig.builder().level(ParityConfig.Level.STRICT).build().getOverrideEnvVars()).isEmpty();
+    }
+
+    @Test
+    void shouldListEveryOverrideEnvVarThatIsSet() {
+        assertThat(customConfig().getOverrideEnvVars()).containsExactly(
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_SUBSCRIPTION_LISTING", "false"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_SUBSCRIPTIONS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_RESOURCE_GROUP_SEMANTICS", "false"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_RESOURCE_GROUP_DELETE", "false"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_RESOURCE_GROUPS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_PROVIDERS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_NAMES", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_LOCATION_NORMALIZE", "false"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_LOCATIONS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_TENANT_SCOPING", "false"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_SEARCH_KEYS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_KEYS", "false"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_DIAGNOSTIC_SETTINGS", "true"),
+                entry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_STORAGE_ACCESS", "false"));
     }
 
     private static ParityConfig customConfig() {
