@@ -225,6 +225,9 @@ class FlociContainerTest {
     @Test
     @Tag("integration")
     void shouldRunShutdownHooksWhenStopped(@TempDir Path temporaryDirectory) {
+        // The emulator may run as a different UID from the test JVM.
+        assertThat(temporaryDirectory.toFile().setWritable(true, false)).isTrue();
+        assertThat(temporaryDirectory.toFile().setExecutable(true, false)).isTrue();
         Path shutdownMarker = temporaryDirectory.resolve("completed");
         try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
                 .withFileSystemBind(temporaryDirectory.toString(), "/tmp/floci-shutdown", BindMode.READ_WRITE)) {
@@ -552,4 +555,33 @@ class FlociContainerTest {
             assertThat(TransferableCopyInspector.contentCopiedTo(container, containerPath)).contains(fileContent);
         }
     }
+    @Test
+    void shouldPreserveExplicitTlsPortAcrossConfigurationReplacement() {
+        try (FlociContainer container = new FlociContainer()
+                .withEnv("FLOCI_TLS_AWS_HTTPS_PORT", "9443")
+                .withTlsConfig(config -> config.enabled(true).awsHttpsPort(8443))) {
+            container.withTlsConfig(config -> config.awsHttpsPort(8444));
+            container.withTlsConfig(config -> config.enabled(false));
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_TLS_HTTPS_PORT", "9443")
+                    .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "9443");
+        }
+    }
+
+    @Test
+    void shouldRejectConflictingDedicatedNetworkSettingsInEitherOrder() {
+        for (String key : new String[]{"FLOCI_DOCKER_NETWORK", "FLOCI_SERVICES_DOCKER_NETWORK"}) {
+            try (FlociContainer container = new FlociContainer().withEnv(key, "caller")) {
+                assertThatThrownBy(container::withDedicatedNetwork).isInstanceOf(IllegalStateException.class);
+                assertThat(container.getEnvMap()).containsEntry(key, "caller");
+            }
+            try (FlociContainer container = new FlociContainer().withDedicatedNetwork()) {
+                String network = container.getDedicatedNetworkName();
+                assertThatThrownBy(() -> container.withEnv(key, "other")).isInstanceOf(IllegalArgumentException.class);
+                container.withEnv(key, network).withDedicatedNetwork();
+                assertThat(container.getDedicatedNetworkName()).isEqualTo(network);
+            }
+        }
+    }
+
 }

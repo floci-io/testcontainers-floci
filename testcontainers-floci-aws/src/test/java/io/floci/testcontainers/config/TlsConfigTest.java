@@ -83,6 +83,7 @@ class TlsConfigTest {
         assertThat(container.getEnvMap())
                 .containsEntry("FLOCI_TLS_ENABLED", "true")
                 .containsEntry("FLOCI_TLS_SELF_SIGNED", "true")
+                .containsEntry("FLOCI_TLS_HTTPS_PORT", "443")
                 .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "443")
                 .doesNotContainKey("FLOCI_TLS_CERT_PATH")
                 .doesNotContainKey("FLOCI_TLS_KEY_PATH");
@@ -107,6 +108,7 @@ class TlsConfigTest {
                 .containsEntry("FLOCI_TLS_CERT_PATH", "/certs/server.crt")
                 .containsEntry("FLOCI_TLS_KEY_PATH", "/certs/server.key")
                 .containsEntry("FLOCI_TLS_EXTRA_CA_PATH", "/certs/extra-ca.pem")
+                .containsEntry("FLOCI_TLS_HTTPS_PORT", "8443")
                 .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "8443");
     }
 
@@ -120,6 +122,7 @@ class TlsConfigTest {
                 .applyEnvVarsToContainer(container);
 
         assertThat(container.getEnvMap())
+                .containsEntry("FLOCI_TLS_HTTPS_PORT", "0")
                 .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "0");
     }
 
@@ -143,4 +146,17 @@ class TlsConfigTest {
         assertThat(copy.getExtraCaPath()).contains("/certs/extra-ca.pem");
         assertThat(copy.getAwsHttpsPort()).isEqualTo(8443);
     }
+    @Test
+    void shouldPreserveGenericContainerCallerAliasesOnEnabledDisabledAndUnsetConfigurations() {
+        for (String key : new String[]{"FLOCI_TLS_HTTPS_PORT", "FLOCI_TLS_AWS_HTTPS_PORT"}) {
+            GenericContainer<?> container = genericContainer();
+            container.withEnv(key, "caller");
+            TlsConfig.builder().build().applyEnvVarsToContainer(container);
+            TlsConfig.builder().enabled(true).awsHttpsPort(8443).build().applyEnvVarsToContainer(container);
+            TlsConfig.builder().enabled(false).build().applyEnvVarsToContainer(container);
+            assertThat(container.getEnvMap()).containsEntry("FLOCI_TLS_HTTPS_PORT", "caller")
+                    .containsEntry("FLOCI_TLS_AWS_HTTPS_PORT", "caller");
+        }
+    }
+
 }

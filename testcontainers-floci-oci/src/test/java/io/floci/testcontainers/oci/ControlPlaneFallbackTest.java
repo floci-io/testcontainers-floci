@@ -27,6 +27,7 @@ class ControlPlaneFallbackTest {
 
     private static void assertControlPlane(String image, ControlPlane.Mode expectedMode) {
         try (FlociOciContainer container = new FlociOciContainer(image)
+                .withDedicatedNetwork()
                 .withTlsConfig(c -> c.enabled(true))) {
             container.start();
             // The readiness wait detects the image by its answer on /_floci/health

@@ -10,15 +10,18 @@ import com.oracle.bmc.streaming.model.Stream;
 import com.oracle.bmc.streaming.requests.CreateCursorRequest;
 import com.oracle.bmc.streaming.requests.CreateStreamRequest;
 import com.oracle.bmc.streaming.requests.GetMessagesRequest;
+import com.oracle.bmc.streaming.requests.GetStreamRequest;
 import com.oracle.bmc.streaming.requests.PutMessagesRequest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 class StreamingServiceTest extends AbstractServiceTest {
 
@@ -47,6 +50,10 @@ class StreamingServiceTest extends AbstractServiceTest {
                         .compartmentId(tenancyId())
                         .build())
                 .build()).getStream();
+
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(admin.getStream(GetStreamRequest.builder().streamId(stream.getId()).build())
+                        .getStream().getLifecycleState()).isEqualTo(Stream.LifecycleState.Active));
 
         data.putMessages(PutMessagesRequest.builder()
                 .streamId(stream.getId())
