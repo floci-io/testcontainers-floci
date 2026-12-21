@@ -33,7 +33,7 @@ public class ServiceBusConfig extends AbstractServiceConfig<ServiceBusConfig.Bui
     private static final boolean DEFAULT_START_ON_BOOT = false;
     private static final int DEFAULT_AMQP_PORT = 5673;
     private static final int DEFAULT_AMQP_TLS_PORT = 5674;
-    private static final String DEFAULT_ARTEMIS_IMAGE = "apache/activemq-artemis:2.44.0";
+    private static final String DEFAULT_ARTEMIS_IMAGE = "apache/artemis:2.57.0";
     private static final int DEFAULT_MAX_DELIVERY_COUNT = 10;
     private static final long DEFAULT_LOCK_DURATION_SECONDS = 60L;
 

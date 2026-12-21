@@ -1,24 +1,26 @@
 package io.floci.testcontainers.services;
 
-import com.github.dockerjava.api.DockerClient;
-import com.github.dockerjava.api.exception.NotFoundException;
 import com.jcraft.jsch.ChannelExec;
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.KeyPair;
 import com.jcraft.jsch.Session;
+import io.floci.testcontainers.FlociContainer;
+import io.floci.testcontainers.core.testing.TestImages;
 import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.*;
-import org.testcontainers.DockerClientFactory;
-import org.testcontainers.images.RemoteDockerImage;
+import org.testcontainers.images.builder.ImageFromDockerfile;
 import org.testcontainers.utility.DockerImageName;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.SdkBytes;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.ec2.Ec2Client;
 import software.amazon.awssdk.services.ec2.model.Instance;
 import software.amazon.awssdk.services.ec2.model.InstanceStateName;
 import software.amazon.awssdk.services.ec2.model.Vpc;
 
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -28,26 +30,58 @@ import java.util.stream.Collectors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+@Tag("integration")
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class Ec2ServiceTest extends AbstractServiceTest {
+class Ec2ServiceTest {
 
     private static final String AMI_ID = "ami-alpine";
-    // The Docker image Floci's EC2 image catalog maps AMI_ID to
-    private static final DockerImageName AMI_DOCKER_IMAGE =
-            DockerImageName.parse("public.ecr.aws/docker/library/alpine:latest");
-    // The same Alpine image from Docker Hub, provided under the AMI_DOCKER_IMAGE name (see provideAmiImageLocally())
+    // The prepared guest uses a Testcontainers-owned random image tag.
     private static final DockerImageName DOCKER_HUB_GUEST_IMAGE = DockerImageName.parse("alpine:3.22");
 
+    static FlociContainer floci;
     static Ec2Client ec2;
 
     static String keyName;
     static byte[] privateKeyPem;
     static String instanceId;
+    static String sshSecurityGroupId;
 
 
     @BeforeAll
-    static void setUp() throws IOException {
-        ec2 = client(Ec2Client.builder());
+    static void setUp() {
+        String guestImage = prepareGuestImage();
+        String catalog = """
+                defaultDockerImage: %s
+                images:
+                  - imageId: %s
+                    dockerImage: %s
+                    name: testcontainers-ec2-ssh
+                    description: Test-owned Alpine SSH guest
+                    architecture: x86_64
+                    creationDate: "2026-12-18T00:00:00.000Z"
+                """.formatted(guestImage, AMI_ID, guestImage);
+        floci = new FlociContainer(TestImages.pinnedImage(FlociContainer.DESCRIPTOR))
+                .withEc2Config(c -> c.imageCatalog(catalog));
+        floci.start();
+        ec2 = Ec2Client.builder()
+                .endpointOverride(URI.create(floci.getEndpoint()))
+                .region(Region.of(floci.getRegion()))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(floci.getAccessKey(), floci.getSecretKey())))
+                .build();
+    }
+
+    @AfterAll
+    static void tearDown() {
+        try {
+            if (ec2 != null) {
+                ec2.close();
+            }
+        } finally {
+            if (floci != null) {
+                floci.stop();
+            }
+        }
     }
 
     @Test
@@ -111,14 +145,20 @@ class Ec2ServiceTest extends AbstractServiceTest {
     void shouldStartInstance() throws Exception {
         assertThat(keyName).as("key pair must have been created by previous test").isNotBlank();
 
-        provideAmiImageLocally();
+        sshSecurityGroupId = ec2.createSecurityGroup(b -> b
+                .groupName("test-ssh-" + System.currentTimeMillis())
+                .description("Allow SSH to the test guest")).groupId();
+        ec2.authorizeSecurityGroupIngress(b -> b.groupId(sshSecurityGroupId)
+                .ipPermissions(permission -> permission.ipProtocol("tcp").fromPort(22).toPort(22)
+                        .ipRanges(range -> range.cidrIp("0.0.0.0/0"))));
 
         instanceId = ec2.runInstances(b -> b
                         .imageId(AMI_ID)
                         .instanceType("t2.micro")
                         .minCount(1)
                         .maxCount(1)
-                        .keyName(keyName))
+                        .keyName(keyName)
+                        .securityGroupIds(sshSecurityGroupId))
                 .instances().get(0).instanceId();
 
         // A failed launch goes straight to terminated, so wait for the instance to leave pending only
@@ -178,27 +218,20 @@ class Ec2ServiceTest extends AbstractServiceTest {
                 .pollInterval(Duration.ofMillis(100))
                 .until(() -> ec2.describeInstances(b -> b.instanceIds(instanceId))
                         .reservations().get(0).instances().get(0).state().name() == InstanceStateName.TERMINATED);
+        ec2.deleteSecurityGroup(b -> b.groupId(sshSecurityGroupId));
     }
 
     /**
-     * Makes sure the AMI's Docker image is present on the Docker host, so Floci starts the instance from it
-     * without pulling it.
-     *
-     * <p>On CI runners, pulls from public.ecr.aws regularly stall for minutes: first Floci's own pull during
-     * the launch kept the instance pending, then a pre-pull through Testcontainers did not finish within its
-     * 2 minutes of retries either, while Docker Hub images pull fine in the same runs. So unless the image
-     * is already present, pull the same Alpine image from Docker Hub and tag it with the name Floci's image
-     * catalog uses.
+     * Prepares the guest before launching it: AMI startup must not depend on ECR pulls or
+     * package downloads completing within the instance's SSH readiness timeout.
      */
-    private static void provideAmiImageLocally() {
-        DockerClient docker = DockerClientFactory.instance().client();
-        try {
-            docker.inspectImageCmd(AMI_DOCKER_IMAGE.asCanonicalNameString()).exec();
-        } catch (NotFoundException e) {
-            String guestImage = new RemoteDockerImage(DOCKER_HUB_GUEST_IMAGE).get();
-            docker.tagImageCmd(guestImage, AMI_DOCKER_IMAGE.getUnversionedPart(), AMI_DOCKER_IMAGE.getVersionPart())
-                    .exec();
-        }
+    private static String prepareGuestImage() {
+        return new ImageFromDockerfile()
+                .withDockerfileFromBuilder(builder -> builder
+                        .from(DOCKER_HUB_GUEST_IMAGE.asCanonicalNameString())
+                        .run("apk add --no-cache openssh socat curl ca-certificates iproute2 iptables")
+                        .build())
+                .get();
     }
 
     private static Instance describeInstance(String id) {

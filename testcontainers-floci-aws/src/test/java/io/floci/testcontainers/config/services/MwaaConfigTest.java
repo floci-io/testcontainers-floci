@@ -16,7 +16,7 @@ class MwaaConfigTest {
         assertThat(config.isEnabled()).isTrue();
         assertThat(config.isMock()).isFalse();
         assertThat(config.getDefaultPostgresImage()).isEqualTo("postgres:16-alpine");
-        assertThat(config.getSupportedVersions()).containsExactly("2.11.2", "2.11.0", "2.10.5", "2.10.3", "2.10.1", "2.9.3", "2.9.2", "2.8.4", "2.8.1", "2.7.2");
+        assertThat(config.getSupportedVersions()).isEmpty();
         assertThat(config.getDefaultVersion()).isEqualTo("2.10.5");
         assertThat(config.getProxyBasePort()).isEqualTo(8700);
         assertThat(config.getProxyMaxPort()).isEqualTo(8709);
@@ -44,7 +44,7 @@ class MwaaConfigTest {
         assertThat(config.isEnabled()).isFalse();
         assertThat(config.isMock()).isTrue();
         assertThat(config.getDefaultPostgresImage()).isEqualTo("postgres:15");
-        assertThat(config.getSupportedVersions()).containsExactly("2.10.5");
+        assertThat(config.getSupportedVersions()).contains(List.of("2.10.5"));
         assertThat(config.getDefaultVersion()).isEqualTo("2.10.5");
         assertThat(config.getProxyBasePort()).isEqualTo(9000);
         assertThat(config.getProxyMaxPort()).isEqualTo(9099);
@@ -64,13 +64,13 @@ class MwaaConfigTest {
                 .containsEntry("FLOCI_SERVICES_MWAA_ENABLED", "true")
                 .containsEntry("FLOCI_SERVICES_MWAA_MOCK", "false")
                 .containsEntry("FLOCI_SERVICES_MWAA_DEFAULT_POSTGRES_IMAGE", "postgres:16-alpine")
-                .containsEntry("FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS", "2.11.2,2.11.0,2.10.5,2.10.3,2.10.1,2.9.3,2.9.2,2.8.4,2.8.1,2.7.2")
                 .containsEntry("FLOCI_SERVICES_MWAA_DEFAULT_VERSION", "2.10.5")
                 .containsEntry("FLOCI_SERVICES_MWAA_PROXY_BASE_PORT", "8700")
                 .containsEntry("FLOCI_SERVICES_MWAA_PROXY_MAX_PORT", "8709")
                 .containsEntry("FLOCI_SERVICES_MWAA_DATA_PATH", "./data/mwaa")
                 .containsEntry("FLOCI_SERVICES_MWAA_DAG_SYNC_INTERVAL_SECONDS", "30")
                 .containsEntry("FLOCI_SERVICES_MWAA_INSTALL_REQUIREMENTS", "true")
+                .doesNotContainKey("FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS")
                 .doesNotContainKey("FLOCI_SERVICES_MWAA_DOCKER_NETWORK");
     }
 
@@ -79,23 +79,30 @@ class MwaaConfigTest {
         GenericContainer<?> container = genericContainer();
         MwaaConfig.builder()
                 .mock(true)
+                .supportedVersions(List.of("2.10.5", "2.9.2"))
                 .dockerNetwork("my-mwaa-network")
                 .build()
                 .applyEnvVarsToContainer(container);
 
         assertThat(container.getEnvMap())
                 .containsEntry("FLOCI_SERVICES_MWAA_MOCK", "true")
+                .containsEntry("FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS", "2.10.5,2.9.2")
                 .containsEntry("FLOCI_SERVICES_MWAA_DOCKER_NETWORK", "my-mwaa-network");
     }
 
     @Test
     void shouldNotApplyServiceEnvVarsWhenDisabled() {
         GenericContainer<?> container = genericContainer();
-        MwaaConfig.builder().enabled(false).build().applyEnvVarsToContainer(container);
+        MwaaConfig.builder()
+                .enabled(false)
+                .supportedVersions(List.of("2.10.5"))
+                .build()
+                .applyEnvVarsToContainer(container);
 
         assertThat(container.getEnvMap())
                 .containsEntry("FLOCI_SERVICES_MWAA_ENABLED", "false")
-                .doesNotContainKey("FLOCI_SERVICES_MWAA_MOCK");
+                .doesNotContainKey("FLOCI_SERVICES_MWAA_MOCK")
+                .doesNotContainKey("FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS");
     }
 
     @Test
@@ -121,12 +128,14 @@ class MwaaConfigTest {
     void shouldPreserveValuesOnToBuilder() {
         MwaaConfig config = MwaaConfig.builder()
                 .mock(true)
+                .supportedVersions(List.of("2.10.5"))
                 .dockerNetwork("my-mwaa-network")
                 .build();
 
         MwaaConfig copy = config.toBuilder().build();
 
         assertThat(copy.isMock()).isTrue();
+        assertThat(copy.getSupportedVersions()).contains(List.of("2.10.5"));
         assertThat(copy.getDockerNetwork()).contains("my-mwaa-network");
     }
 

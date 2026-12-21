@@ -15,6 +15,7 @@ import org.slf4j.event.Level;
 import org.testcontainers.containers.BindMode;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.core.CreateContainerCmdModifier;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -90,9 +91,9 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
                     .tlsCert("/_floci/ca.pem")
                     .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_GITHUB_HECTORVENT__LEVEL")
-            .networkEnvVar("FLOCI_SERVICES_DOCKER_NETWORK")
+            .networkEnvVar("FLOCI_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_DOCKER_RESOURCE_NAMESPACE")
-            .tlsHttpsPortEnvVar("FLOCI_TLS_AWS_HTTPS_PORT")
+            .tlsHttpsPortEnvVar("FLOCI_TLS_HTTPS_PORT")
             .build();
 
     private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(30);
@@ -120,6 +121,10 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     // The image's entrypoint and command, which the start script runs, while the current start passes the base URL;
     // null otherwise
     private List<String> startCommand;
+    private final CreateContainerCmdModifier startScriptModifier = cmd -> {
+        awaitStartScript(cmd);
+        return cmd;
+    };
 
     private TlsConfig tlsConfig = TlsConfig.builder().build();
     private StorageConfig storageConfig = StorageConfig.builder().build();
@@ -295,7 +300,6 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
         // ready-stage init hooks have run, so a started container means the hooks are done.
         waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.initReady())
                 .withStartupTimeout(STARTUP_TIMEOUT));
-        withCreateContainerCmdModifier(this::awaitStartScript);
 
         // Configure ports, env vars and file mounts
         applyAllConfigs();
@@ -314,18 +318,8 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
 
         // The image has been pulled by now
         ContainerConfig image = dockerClient.inspectImageCmd(cmd.getImage()).exec().getConfig();
-        String[] entrypoint = cmd.getEntrypoint() != null ? cmd.getEntrypoint()
-                : image != null ? image.getEntrypoint() : null;
-        String[] command = cmd.getCmd() != null && cmd.getCmd().length > 0 ? cmd.getCmd()
-                : image != null ? image.getCmd() : null;
-
-        List<String> original = new ArrayList<>();
-        if (entrypoint != null) {
-            original.addAll(Arrays.asList(entrypoint));
-        }
-        if (command != null) {
-            original.addAll(Arrays.asList(command));
-        }
+        List<String> original = resolveStartCommand(image != null ? image.getEntrypoint() : null,
+                image != null ? image.getCmd() : null, cmd.getEntrypoint(), cmd.getCmd());
         if (original.isEmpty()) {
             logger.warn("The image {} names no entrypoint or command, so Floci keeps its default base URL",
                     cmd.getImage());
@@ -356,6 +350,27 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
         copyFileToContainer(Transferable.of(new byte[0]), START_SCRIPT_READY);
     }
 
+    static List<String> resolveStartCommand(String[] imageEntrypoint, String[] imageCommand,
+                                            String[] entrypoint, String[] command) {
+        // Docker inherits image CMD only when no nonempty caller entrypoint was supplied.
+        if (entrypoint == null || entrypoint.length == 0) {
+            if (command == null || command.length == 0) {
+                command = imageCommand;
+            }
+            if (entrypoint == null) {
+                entrypoint = imageEntrypoint;
+            }
+        }
+        List<String> original = new ArrayList<>();
+        if (entrypoint != null) {
+            original.addAll(Arrays.asList(entrypoint));
+        }
+        if (command != null) {
+            original.addAll(Arrays.asList(command));
+        }
+        return original;
+    }
+
     static String startScript(String baseUrl, List<String> command) {
         StringBuilder script = new StringBuilder("#!/bin/sh\n")
                 .append("export ").append(BASE_URL_ENV_VAR).append('=').append(shellQuote(baseUrl)).append('\n')
@@ -377,6 +392,9 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
     @Override
     protected void configure() {
         super.configure();
+        // Capture the final caller command before installing the startup gate, once per creation.
+        getCreateContainerCmdModifiers().remove(startScriptModifier);
+        getCreateContainerCmdModifiers().add(startScriptModifier);
     }
 
     /**

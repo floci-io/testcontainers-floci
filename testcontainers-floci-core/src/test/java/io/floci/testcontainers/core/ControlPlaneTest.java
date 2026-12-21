@@ -131,6 +131,7 @@ class ControlPlaneTest {
     @Test
     void shouldWaitOnLegacyInitAfterSwitching() {
         server.answer("GET /_floci/health", 404, "");
+        server.answer("GET /_floci-oci/health", 200, "{\"status\":\"UP\"}");
         server.answerInTurn("GET /_floci-oci/init", 200, "{\"completed\":{\"ready\":false}}",
                 200, "{\"completed\":{\"ready\":true}}");
         ControlPlane controlPlane = controlPlane(OCI);
@@ -139,7 +140,8 @@ class ControlPlaneTest {
 
         assertThat(controlPlane.getMode()).isEqualTo(Mode.LEGACY);
         assertThat(server.requests())
-                .containsExactly("GET /_floci/health", "GET /_floci-oci/init", "GET /_floci-oci/init");
+                .containsExactly("GET /_floci/health", "GET /_floci-oci/health",
+                        "GET /_floci-oci/init", "GET /_floci-oci/init");
     }
 
     @Test
@@ -148,7 +150,7 @@ class ControlPlaneTest {
         server.answer("GET /_floci/init", 200, "{\"completed\":{\"ready\":true}}");
         ControlPlane controlPlane = controlPlane(OCI);
 
-        controlPlane.awaitReady(Readiness.initReady(), TIMEOUT);
+        controlPlane.awaitReady(Readiness.init(Readiness.initReady()::isReady), TIMEOUT);
 
         assertThat(controlPlane.getMode()).isEqualTo(Mode.CONTRACT);
         assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci/init");
@@ -385,6 +387,53 @@ class ControlPlaneTest {
         controlPlane.forget();
 
         assertThat(controlPlane.getMode()).isEqualTo(Mode.UNDETECTED);
+    }
+
+    @Test
+    void shouldRequireCompletedReadyRatherThanAnUnrelatedOrMalformedField() {
+        server.answer("GET /_floci/health", 200, "{\"status\":\"UP\",\"cloud\":\"gcp\"}");
+        server.answerInTurn("GET /_floci/init", 200, "{\"ready\":true}",
+                200, "{\"completed\":{\"ready\":true}}");
+        controlPlane(GCP).awaitReady(Readiness.initReady(), TIMEOUT);
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci/init", "GET /_floci/init");
+        for (String body : List.of("{", "{}", "null", "{\"completed\":{\"ready\":true}} garbage", "{\"completed\":{\"ready\":\"true\"}}",
+                "{\"completed\":{\"ready\":1}}", "{\"scripts\":{\"ready\":true}}")) {
+            assertThat(Readiness.initReady().isReady(new ControlPlane.Response(
+                    java.net.URI.create(server.baseUrl()), 200, body))).isFalse();
+        }
+    }
+
+    @Test
+    void shouldWaitForLegacyHealthBeforeReadyInit() {
+        server.answer("GET /_floci/health", 404, "");
+        server.answerInTurn("GET /_floci-gcp/health", 503, "{\"status\":\"DOWN\"}",
+                200, "{\"status\":\"UP\",\"cloud\":\"gcp\"}");
+        server.answer("GET /_floci-gcp/init", 200, "{\"completed\":{\"ready\":true}}");
+
+        controlPlane(GCP).awaitReady(Readiness.initReady(), TIMEOUT);
+
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci-gcp/health",
+                "GET /_floci-gcp/health", "GET /_floci-gcp/init");
+    }
+
+    @Test
+    void shouldRejectAnotherCloudOnLegacyHealthBeforeInit() {
+        server.answer("GET /_floci/health", 404, "");
+        server.answer("GET /_floci-gcp/health", 200, "{\"status\":\"UP\",\"cloud\":\"az\"}");
+        server.answer("GET /_floci-gcp/init", 200, "{\"completed\":{\"ready\":true}}");
+
+        assertThatThrownBy(() -> controlPlane(GCP).awaitReady(Readiness.initReady(), TIMEOUT))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("expected floci-gcp");
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci-gcp/health");
+    }
+
+    @Test
+    void shouldWaitForHealthyBeforeProbingInit() {
+        server.answerInTurn("GET /_floci/health", 503, "{\"status\":\"DOWN\"}",
+                200, "{\"status\":\"UP\"}");
+        server.answer("GET /_floci/init", 200, "{\"completed\":{\"ready\":true}}");
+        controlPlane(GCP).awaitReady(Readiness.initReady(), TIMEOUT);
+        assertThat(server.requests()).containsExactly("GET /_floci/health", "GET /_floci/health", "GET /_floci/init");
     }
 
     private ControlPlane controlPlane(CloudDescriptor descriptor) {

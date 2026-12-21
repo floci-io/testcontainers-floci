@@ -21,8 +21,6 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
 
     private static final boolean DEFAULT_MOCK = false;
     private static final String DEFAULT_POSTGRES_IMAGE = "postgres:16-alpine";
-    private static final List<String> DEFAULT_SUPPORTED_VERSIONS = List.of("2.11.2", "2.11.0", "2.10.5", "2.10.3", "2.10.1",
-            "2.9.3", "2.9.2", "2.8.4", "2.8.1", "2.7.2");
     private static final String DEFAULT_VERSION = "2.10.5";
     private static final int DEFAULT_PROXY_BASE_PORT = 8700;
     private static final int DEFAULT_PROXY_PORTS_COUNT = 10;
@@ -100,10 +98,12 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
      * Amazon MWAA runs for that Airflow version ({@code python3.11} through 2.10.x,
      * {@code python3.12} from 2.11.0 on).
      *
-     * @return the list of supported Airflow versions
+     * <p>If not set, Floci's own default applies (every Airflow 2.x version Amazon MWAA offers).
+     *
+     * @return the list of supported Airflow versions, or {@link Optional#empty()} to use Floci's default
      */
-    public List<String> getSupportedVersions() {
-        return supportedVersions;
+    public Optional<List<String>> getSupportedVersions() {
+        return Optional.ofNullable(supportedVersions);
     }
 
     /**
@@ -188,7 +188,6 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
         if (isEnabled()) {
             container.withEnv("FLOCI_SERVICES_MWAA_MOCK", String.valueOf(mock));
             container.withEnv("FLOCI_SERVICES_MWAA_DEFAULT_POSTGRES_IMAGE", defaultPostgresImage);
-            container.withEnv("FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS", String.join(",", supportedVersions));
             container.withEnv("FLOCI_SERVICES_MWAA_DEFAULT_VERSION", defaultVersion);
             container.withEnv("FLOCI_SERVICES_MWAA_PROXY_BASE_PORT", String.valueOf(proxyBasePort));
             container.withEnv("FLOCI_SERVICES_MWAA_PROXY_MAX_PORT", String.valueOf(getProxyMaxPort()));
@@ -196,6 +195,9 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
             container.withEnv("FLOCI_SERVICES_MWAA_DAG_SYNC_INTERVAL_SECONDS", String.valueOf(dagSyncIntervalSeconds));
             container.withEnv("FLOCI_SERVICES_MWAA_INSTALL_REQUIREMENTS", String.valueOf(installRequirements));
 
+            if (supportedVersions != null) {
+                container.withEnv("FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS", String.join(",", supportedVersions));
+            }
             if (dockerNetwork != null) {
                 container.withEnv("FLOCI_SERVICES_MWAA_DOCKER_NETWORK", dockerNetwork);
             }
@@ -223,7 +225,7 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
 
         private boolean mock = DEFAULT_MOCK;
         private String defaultPostgresImage = DEFAULT_POSTGRES_IMAGE;
-        private List<String> supportedVersions = DEFAULT_SUPPORTED_VERSIONS;
+        private List<String> supportedVersions;
         private String defaultVersion = DEFAULT_VERSION;
         private int proxyBasePort = DEFAULT_PROXY_BASE_PORT;
         private int proxyPortsCount = DEFAULT_PROXY_PORTS_COUNT;
@@ -245,7 +247,7 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
             super(instance);
             this.mock = instance.isMock();
             this.defaultPostgresImage = instance.getDefaultPostgresImage();
-            this.supportedVersions = instance.getSupportedVersions();
+            this.supportedVersions = instance.getSupportedVersions().orElse(null);
             this.defaultVersion = instance.getDefaultVersion();
             this.proxyBasePort = instance.getProxyBasePort();
             this.proxyPortsCount = instance.getProxyPortsCount();
@@ -284,11 +286,15 @@ public class MwaaConfig extends AbstractServiceConfig<MwaaConfig.Builder> {
          * Amazon MWAA runs for that Airflow version ({@code python3.11} through 2.10.x,
          * {@code python3.12} from 2.11.0 on).
          *
-         * @param supportedVersions the list of supported Airflow versions (default: every Airflow 2.x version Amazon MWAA offers, plus 2.10.5, 2.9.3 and 2.8.4, i.e. {@code ["2.11.2", "2.11.0", "2.10.5", "2.10.3", "2.10.1", "2.9.3", "2.9.2", "2.8.4", "2.8.1", "2.7.2"]})
+         * <p>{@code FLOCI_SERVICES_MWAA_SUPPORTED_VERSIONS} is only set when a list is given here, so
+         * by default Floci's own list applies (every Airflow 2.x version Amazon MWAA offers).
+         *
+         * @param supportedVersions the list of supported Airflow versions, or {@code null} to use
+         *                          Floci's default
          * @return this builder
          */
         public Builder supportedVersions(List<String> supportedVersions) {
-            this.supportedVersions = List.copyOf(supportedVersions);
+            this.supportedVersions = supportedVersions == null ? null : List.copyOf(supportedVersions);
             return this;
         }
 
