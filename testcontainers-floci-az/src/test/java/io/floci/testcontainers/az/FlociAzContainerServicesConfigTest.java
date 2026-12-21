@@ -4,6 +4,7 @@ import io.floci.testcontainers.az.config.ParityConfig;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -375,6 +376,54 @@ class FlociAzContainerServicesConfigTest {
 
             assertThat(container.getEnvMap())
                     .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
+        }
+    }
+
+    @Test
+    void shouldKeepARawValueEqualToTheClearedParityOverride() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withParityConfig(cfg -> cfg.strictTokens(true));
+            container.withEnv("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
+            container.withParityConfig(cfg -> cfg.strictTokens(null));
+
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
+        }
+    }
+
+    @Test
+    void shouldKeepARawValueFromAnEnvMapEqualToTheClearedParityOverride() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withParityConfig(cfg -> cfg.strictTokens(true));
+            container.withEnv(Map.of("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true"));
+            container.withParityConfig(cfg -> cfg.strictTokens(null));
+
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "true");
+        }
+    }
+
+    @Test
+    void shouldRemoveAClearedParityOverrideAfterTheConfigsWereReapplied() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withParityConfig(cfg -> cfg.strictTokens(true));
+            container.disableAllServices();
+            container.withParityConfig(cfg -> cfg.strictTokens(null));
+
+            assertThat(container.getEnvMap())
+                    .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS");
+        }
+    }
+
+    @Test
+    void shouldRemoveAParityOverrideTheBuilderSetAgainAfterARawValue() {
+        try (FlociAzContainer container = new FlociAzContainer()) {
+            container.withEnv("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS", "false");
+            container.withParityConfig(cfg -> cfg.strictTokens(true));
+            container.withParityConfig(cfg -> cfg.strictTokens(null));
+
+            assertThat(container.getEnvMap())
+                    .doesNotContainKey("FLOCI_AZ_PARITY_OVERRIDES_STRICT_TOKENS");
         }
     }
 

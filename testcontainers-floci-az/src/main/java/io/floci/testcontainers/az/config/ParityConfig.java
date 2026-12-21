@@ -2,10 +2,11 @@ package io.floci.testcontainers.az.config;
 
 import org.testcontainers.containers.Container;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 
 /**
  * Azure parity settings of the Floci Azure server (root properties {@code parity} and
@@ -278,55 +279,41 @@ public class ParityConfig {
      * @param container the container to configure
      */
     public void applyEnvVarsToContainer(Container<?> container) {
-        applyEnvVarsToContainer(container, null);
+        container.withEnv("FLOCI_AZ_PARITY", level.name().toLowerCase(Locale.ROOT));
+        getOverrideEnvVars().forEach(container::withEnv);
     }
 
     /**
-     * Applies the parity environment variables to the given container, as {@link #applyEnvVarsToContainer(Container)}
-     * does, and removes the variable of each override that {@code previous} set and this configuration clears, so
-     * that a cleared override follows the level again. An override variable that {@code previous} did not set,
-     * such as one added with {@code withEnv}, is left as it is.
+     * Returns the environment variable of every override this configuration sets, with its value. An override
+     * that follows the level has no entry.
      *
-     * @param container the container to configure
-     * @param previous the configuration applied before this one, or {@code null} if none was
+     * @return the override variables, in declaration order
      */
-    public void applyEnvVarsToContainer(Container<?> container, ParityConfig previous) {
-        container.withEnv("FLOCI_AZ_PARITY", level.name().toLowerCase(Locale.ROOT));
-
-        applyOverride(container, previous, "STRICT_TOKENS", c -> c.strictTokens);
-        applyOverride(container, previous, "SUBSCRIPTION_LISTING", c -> c.subscriptionListing);
-        applyOverride(container, previous, "STRICT_SUBSCRIPTIONS", c -> c.strictSubscriptions);
-        applyOverride(container, previous, "RESOURCE_GROUP_SEMANTICS", c -> c.resourceGroupSemantics);
-        applyOverride(container, previous, "RESOURCE_GROUP_DELETE", c -> c.resourceGroupDelete);
-        applyOverride(container, previous, "STRICT_RESOURCE_GROUPS", c -> c.strictResourceGroups);
-        applyOverride(container, previous, "STRICT_PROVIDERS", c -> c.strictProviders);
-        applyOverride(container, previous, "STRICT_NAMES", c -> c.strictNames);
-        applyOverride(container, previous, "LOCATION_NORMALIZE", c -> c.locationNormalize);
-        applyOverride(container, previous, "STRICT_LOCATIONS", c -> c.strictLocations);
-        applyOverride(container, previous, "TENANT_SCOPING", c -> c.tenantScoping);
-        applyOverride(container, previous, "STRICT_SEARCH_KEYS", c -> c.strictSearchKeys);
-        applyOverride(container, previous, "STRICT_STORAGE_KEYS", c -> c.strictStorageKeys);
-        applyOverride(container, previous, "STRICT_DIAGNOSTIC_SETTINGS", c -> c.strictDiagnosticSettings);
-        applyOverride(container, previous, "STRICT_STORAGE_ACCESS", c -> c.strictStorageAccess);
+    public Map<String, String> getOverrideEnvVars() {
+        Map<String, String> variables = new LinkedHashMap<>();
+        putOverride(variables, "STRICT_TOKENS", strictTokens);
+        putOverride(variables, "SUBSCRIPTION_LISTING", subscriptionListing);
+        putOverride(variables, "STRICT_SUBSCRIPTIONS", strictSubscriptions);
+        putOverride(variables, "RESOURCE_GROUP_SEMANTICS", resourceGroupSemantics);
+        putOverride(variables, "RESOURCE_GROUP_DELETE", resourceGroupDelete);
+        putOverride(variables, "STRICT_RESOURCE_GROUPS", strictResourceGroups);
+        putOverride(variables, "STRICT_PROVIDERS", strictProviders);
+        putOverride(variables, "STRICT_NAMES", strictNames);
+        putOverride(variables, "LOCATION_NORMALIZE", locationNormalize);
+        putOverride(variables, "STRICT_LOCATIONS", strictLocations);
+        putOverride(variables, "TENANT_SCOPING", tenantScoping);
+        putOverride(variables, "STRICT_SEARCH_KEYS", strictSearchKeys);
+        putOverride(variables, "STRICT_STORAGE_KEYS", strictStorageKeys);
+        putOverride(variables, "STRICT_DIAGNOSTIC_SETTINGS", strictDiagnosticSettings);
+        putOverride(variables, "STRICT_STORAGE_ACCESS", strictStorageAccess);
+        return variables;
     }
 
-    private void applyOverride(Container<?> container, ParityConfig previous, String name,
-                               Function<ParityConfig, Boolean> override) {
-        String variable = "FLOCI_AZ_PARITY_OVERRIDES_" + name;
-        Boolean value = override.apply(this);
-        if (value != null) {
-            container.withEnv(variable, String.valueOf(value));
+    private static void putOverride(Map<String, String> variables, String name, Boolean value) {
+        if (value == null) {
             return;
         }
-        if (previous == null) {
-            return;
-        }
-        Boolean previousValue = override.apply(previous);
-        if (previousValue == null) {
-            return;
-        }
-        // Leave a value a later withEnv call wrote: only the one the previous configuration wrote goes.
-        container.getEnvMap().remove(variable, String.valueOf(previousValue));
+        variables.put("FLOCI_AZ_PARITY_OVERRIDES_" + name, String.valueOf(value));
     }
 
     /**
