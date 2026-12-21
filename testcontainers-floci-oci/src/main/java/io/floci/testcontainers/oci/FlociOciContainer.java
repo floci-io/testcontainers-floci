@@ -570,7 +570,10 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     }
 
     /**
-     * Configures authentication of the Floci OCI server, e.g. to reject unsigned requests:
+     * Configures authentication of the Floci OCI server, e.g. to reject unsigned requests.
+     * Explicit authentication environment entries set with {@link #withEnv(String, String)} or
+     * {@link #getEnvMap()} take precedence across configuration updates. Clearing a typed trusted-key list
+     * removes its generated variable while preserving explicit caller entries.
      *
      * <pre>{@code
      * new FlociOciContainer()
