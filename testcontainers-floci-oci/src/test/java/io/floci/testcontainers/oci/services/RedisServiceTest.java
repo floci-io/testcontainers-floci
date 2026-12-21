@@ -9,7 +9,7 @@ import com.oracle.bmc.redis.requests.DeleteRedisClusterRequest;
 import com.oracle.bmc.redis.requests.GetRedisClusterRequest;
 import com.oracle.bmc.redis.requests.GetWorkRequestRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import org.junit.jupiter.api.Test;
 
 import java.io.BufferedReader;
@@ -75,7 +75,7 @@ class RedisServiceTest extends AbstractServiceTest {
                         .nodeCount(1)
                         .nodeMemoryInGBs(2.0f)
                         .softwareVersion(RedisCluster.SoftwareVersion.Valkey81)
-                        .subnetId(TestNetworks.create(container).subnetId())
+                        .subnetId(TestNetworking.createSubnet(container))
                         .build())
                 .build());
 

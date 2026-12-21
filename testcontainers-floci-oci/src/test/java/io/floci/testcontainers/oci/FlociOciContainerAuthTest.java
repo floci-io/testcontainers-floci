@@ -62,6 +62,7 @@ class FlociOciContainerAuthTest {
             OciConfigProfile profile = strict.getConfigProfile();
             strict.withCopyFileToContainer(MountableFile.forHostPath(profile.getKeyFile(), 0644), TRUSTED_KEY)
                     .withAuthConfig(c -> c
+                            .requireSignature(true)
                             .signatureVerification(AuthConfig.SignatureVerification.STRICT)
                             .trustedPublicKeys(List.of(TRUSTED_KEY)));
             strict.start();
@@ -70,6 +71,7 @@ class FlociOciContainerAuthTest {
                     profile.writeConfigFile().toString(), profile.getName());
 
             assertThat(getNamespace(strict, trusted)).isEqualTo(strict.getNamespace());
+            assertThat(send(HttpRequest.newBuilder(namespaceUri(strict)).build()).statusCode()).isEqualTo(401);
             assertThatThrownBy(() -> getNamespace(strict, TestAuthenticationProviders.forContainer(strict)))
                     .isInstanceOfSatisfying(BmcException.class, e -> assertThat(e.getStatusCode()).isEqualTo(401));
         }

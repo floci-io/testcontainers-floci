@@ -7,6 +7,7 @@ import java.util.List;
 
 import static io.floci.testcontainers.core.testing.ContainerUtils.genericContainer;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AuthConfigTest {
 
@@ -71,4 +72,11 @@ class AuthConfigTest {
         assertThat(copy.getSignatureVerification()).isEqualTo(AuthConfig.SignatureVerification.STRICT);
         assertThat(copy.getTrustedPublicKeys()).contains(List.of("/keys/a.pem"));
     }
+    @Test
+    void shouldRejectNullVerificationModeAtConfigurationTime() {
+        assertThatThrownBy(() -> AuthConfig.builder().signatureVerification(null))
+                .isInstanceOf(NullPointerException.class)
+                .hasMessage("signatureVerification");
+    }
+
 }

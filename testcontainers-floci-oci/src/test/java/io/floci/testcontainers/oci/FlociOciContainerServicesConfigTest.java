@@ -1,6 +1,9 @@
 package io.floci.testcontainers.oci;
 
+import io.floci.testcontainers.oci.config.AuthConfig;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -266,4 +269,74 @@ class FlociOciContainerServicesConfigTest {
                 c -> c.getTlsConfig().isEnabled(), true,
                 "FLOCI_OCI_TLS_ENABLED", "true");
     }
+    @Test
+    void shouldRemoveGeneratedTrustedKeysWhenCleared() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withAuthConfig(c -> c.trustedPublicKeys(List.of("/keys/old.pem")));
+            container.withAuthConfig(c -> c.trustedPublicKeys(null));
+            assertThat(container.getAuthConfig().getTrustedPublicKeys()).isEmpty();
+            assertThat(container.getEnvMap()).doesNotContainKey("FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS");
+        }
+    }
+
+    @Test
+    void shouldKeepEqualExplicitTrustedKeysWhenTypedListIsCleared() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withAuthConfig(c -> c.trustedPublicKeys(List.of("/keys/caller.pem")));
+            container.withEnv("FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS", "/keys/caller.pem");
+            container.withAuthConfig(c -> c.trustedPublicKeys(null));
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS", "/keys/caller.pem");
+        }
+    }
+
+    @Test
+    void shouldKeepExplicitAuthSettingsWhenDisablingServices() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withEnv("FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION", "strict");
+            container.withEnv("FLOCI_OCI_AUTH_REQUIRE_SIGNATURE", "true");
+            container.disableAllServices();
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION", "strict")
+                    .containsEntry("FLOCI_OCI_AUTH_REQUIRE_SIGNATURE", "true");
+        }
+    }
+
+    @Test
+    void shouldReapplyTypedAuthSettingsWithoutExplicitOverrides() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withAuthConfig(c -> c.requireSignature(true)
+                    .signatureVerification(AuthConfig.SignatureVerification.STRICT));
+            container.disableAllServices();
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION", "strict")
+                    .containsEntry("FLOCI_OCI_AUTH_REQUIRE_SIGNATURE", "true");
+        }
+    }
+
+    @Test
+    void shouldKeepEqualTrustedKeysWrittenThroughTheEnvironmentMap() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.withAuthConfig(c -> c.trustedPublicKeys(List.of("/keys/caller.pem")));
+            container.getEnvMap().put("FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS", "/keys/caller.pem");
+            container.withAuthConfig(c -> c.trustedPublicKeys(null));
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS", "/keys/caller.pem");
+        }
+    }
+
+    @Test
+    void shouldPreserveAuthEnvironmentEntryEditsAndRemovals() {
+        try (FlociOciContainer container = new FlociOciContainer()) {
+            container.getEnvMap().entrySet().stream()
+                    .filter(entry -> entry.getKey().equals("FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION"))
+                    .findFirst().orElseThrow().setValue("strict");
+            container.getEnvMap().keySet().remove("FLOCI_OCI_AUTH_REQUIRE_SIGNATURE");
+            container.disableAllServices();
+            assertThat(container.getEnvMap())
+                    .containsEntry("FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION", "strict")
+                    .doesNotContainKey("FLOCI_OCI_AUTH_REQUIRE_SIGNATURE");
+        }
+    }
+
 }

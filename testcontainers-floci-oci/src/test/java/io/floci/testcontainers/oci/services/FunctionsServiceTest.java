@@ -13,7 +13,7 @@ import com.oracle.bmc.functions.requests.InvokeFunctionRequest;
 import com.oracle.bmc.functions.requests.ListFunctionsRequest;
 import com.oracle.bmc.util.StreamUtils;
 import io.floci.testcontainers.oci.FlociOciContainer;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.images.builder.ImageFromDockerfile;
 
@@ -121,13 +121,12 @@ class FunctionsServiceTest extends AbstractServiceTest {
         return createFunction(management, container, FUNCTION_IMAGE);
     }
 
-    private static Function createFunction(FunctionsManagementClient management, FlociOciContainer container,
-                                           String image) {
+    private static Function createFunction(FunctionsManagementClient management, FlociOciContainer container, String image) {
         Application application = management.createApplication(CreateApplicationRequest.builder()
                 .createApplicationDetails(CreateApplicationDetails.builder()
                         .compartmentId(container.getTenancyId())
                         .displayName("app-" + System.nanoTime())
-                        .subnetIds(List.of(TestNetworks.create(container).subnetId()))
+                        .subnetIds(List.of(TestNetworking.createSubnet(container)))
                         .build())
                 .build()).getApplication();
         return management.createFunction(CreateFunctionRequest.builder()

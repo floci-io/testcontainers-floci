@@ -4,6 +4,7 @@ import org.testcontainers.containers.Container;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -173,7 +174,7 @@ public class AuthConfig {
          * @return this builder
          */
         public Builder signatureVerification(SignatureVerification signatureVerification) {
-            this.signatureVerification = signatureVerification;
+            this.signatureVerification = Objects.requireNonNull(signatureVerification, "signatureVerification");
             return this;
         }
 

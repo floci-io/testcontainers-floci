@@ -16,7 +16,7 @@ import com.oracle.bmc.containerinstances.requests.RetrieveLogsRequest;
 import com.oracle.bmc.identity.IdentityClient;
 import com.oracle.bmc.identity.requests.ListAvailabilityDomainsRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStream;
@@ -110,7 +110,7 @@ class ContainerInstancesServiceTest extends AbstractServiceTest {
                                 .arguments(List.of("echo hello from testcontainers; exec sleep 300"))
                                 .build()))
                         .vnics(List.of(CreateContainerVnicDetails.builder()
-                                .subnetId(TestNetworks.create(container).subnetId())
+                                .subnetId(TestNetworking.createSubnet(container))
                                 .build()))
                         .build())
                 .build());

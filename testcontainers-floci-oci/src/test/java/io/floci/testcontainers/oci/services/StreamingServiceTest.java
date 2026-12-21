@@ -76,6 +76,10 @@ class StreamingServiceTest extends AbstractServiceTest {
                 .until(() -> admin.getStream(GetStreamRequest.builder().streamId(stream.getId()).build())
                         .getStream().getLifecycleState(), state -> state == Stream.LifecycleState.Active);
 
+        await().atMost(Duration.ofSeconds(30)).untilAsserted(() ->
+                assertThat(admin.getStream(GetStreamRequest.builder().streamId(stream.getId()).build())
+                        .getStream().getLifecycleState()).isEqualTo(Stream.LifecycleState.Active));
+
         data.putMessages(PutMessagesRequest.builder()
                 .streamId(stream.getId())
                 .putMessagesDetails(PutMessagesDetails.builder()

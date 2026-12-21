@@ -76,9 +76,9 @@ public class FlociContainer extends AbstractFlociContainer<FlociContainer> {
                     .tlsCert("/_floci/ca.pem")
                     .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_GITHUB_HECTORVENT__LEVEL")
-            .networkEnvVar("FLOCI_SERVICES_DOCKER_NETWORK")
+            .networkEnvVar("FLOCI_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_DOCKER_RESOURCE_NAMESPACE")
-            .tlsHttpsPortEnvVar("FLOCI_TLS_AWS_HTTPS_PORT")
+            .tlsHttpsPortEnvVar("FLOCI_TLS_HTTPS_PORT")
             .build();
 
     private static final Duration STARTUP_TIMEOUT = Duration.ofSeconds(30);

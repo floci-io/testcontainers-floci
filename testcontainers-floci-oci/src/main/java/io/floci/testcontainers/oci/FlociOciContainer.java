@@ -19,10 +19,17 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.util.AbstractMap;
+import java.util.AbstractSet;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.StringJoiner;
 import java.util.function.Consumer;
-import java.util.regex.Pattern;
 
 /**
  * Testcontainers module for <a href="https://github.com/floci-io/floci-oci">Floci OCI</a> — a
@@ -76,13 +83,13 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
                     .reset("/_floci-oci/state/reset")
                     .build())
             .logLevelEnvVar("QUARKUS_LOG_CATEGORY__IO_FLOCI_OCI__LEVEL")
-            .networkEnvVar("FLOCI_OCI_SERVICES_DOCKER_NETWORK")
+            .networkEnvVar("FLOCI_OCI_DOCKER_NETWORK")
             .resourceNamespaceEnvVar("FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE")
             .tlsHttpsPortEnvVar("FLOCI_OCI_TLS_HTTPS_PORT")
             .defaultEnv("FLOCI_OCI_TLS_HTTPS_PORT", "0")
             .build();
 
-    private static final Pattern READY_PATTERN = Pattern.compile("\"ready\"\\s*:\\s*true");
+    private static final ControlPlane.Readiness INIT_READINESS = ControlPlane.Readiness.initReady();
     private static final String NOT_AUTHENTICATED_CODE = "\"NotAuthenticated\"";
     private static final String SELF_SIGNED_CERT_PATH = "/app/data/tls/floci-selfsigned.crt";
 
@@ -101,6 +108,12 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     private static final int SIGNING_KEY_SIZE = 2048;
 
     private TlsConfig tlsConfig = TlsConfig.builder().build();
+    private static final String TRUSTED_KEYS_ENV = "FLOCI_OCI_AUTH_TRUSTED_PUBLIC_KEYS";
+    private static final Set<String> AUTH_ENV_KEYS = Set.of(
+            "FLOCI_OCI_AUTH_REQUIRE_SIGNATURE", "FLOCI_OCI_AUTH_SIGNATURE_VERIFICATION", TRUSTED_KEYS_ENV);
+    private final Map<String, String> explicitAuthEnv = new HashMap<>();
+    private boolean applyingAuthConfig;
+
     private AuthConfig authConfig = AuthConfig.builder().build();
 
     // throwaway signing key of getConfigProfile(), generated on first use
@@ -163,7 +176,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
         // required (AuthConfig#requireSignature), older Floci OCI images also reject unsigned requests to their own
         // control-plane endpoints with 401 NotAuthenticated, which is then the best readiness signal available.
         waitingFor(controlPlaneWaitStrategy(ControlPlane.Readiness.init(response ->
-                        (response.statusCode() == 200 && READY_PATTERN.matcher(response.body()).find())
+                        INIT_READINESS.isReady(response)
                                 || (response.statusCode() == 401 && response.body().contains(NOT_AUTHENTICATED_CODE))))
                 .withStartupTimeout(Duration.ofSeconds(60)));
 
@@ -178,7 +191,162 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
     @Override
     protected void applyGlobalEnvVars() {
         tlsConfig.applyEnvVarsToContainer(this);
-        authConfig.applyEnvVarsToContainer(this);
+        applyAuthConfig();
+    }
+
+    @Override
+    public FlociOciContainer withEnv(String key, String value) {
+        super.withEnv(key, value);
+        recordExplicitAuthEnv(key, value);
+        return this;
+    }
+
+    @Override
+    public FlociOciContainer withEnv(Map<String, String> env) {
+        super.withEnv(env);
+        env.forEach(this::recordExplicitAuthEnv);
+        return this;
+    }
+
+    @Override
+    public Map<String, String> getEnvMap() {
+        Map<String, String> env = super.getEnvMap();
+        // GenericContainer can call this override before this class's fields are initialized.
+        return explicitAuthEnv == null ? env : new TrackedEnvironment(env, this::recordExplicitAuthEnv);
+    }
+
+    private void recordExplicitAuthEnv(String key, String value) {
+        if (!applyingAuthConfig && explicitAuthEnv != null && AUTH_ENV_KEYS.contains(key)) {
+            // A null marker records an explicit removal, including map-view edits.
+            explicitAuthEnv.put(key, value);
+        }
+    }
+
+    private void applyAuthConfig() {
+        applyingAuthConfig = true;
+        try {
+            if (authConfig.getTrustedPublicKeys().isEmpty()) {
+                super.getEnvMap().remove(TRUSTED_KEYS_ENV);
+            }
+            authConfig.applyEnvVarsToContainer(this);
+            explicitAuthEnv.forEach((key, value) -> {
+                if (value == null) {
+                    super.getEnvMap().remove(key);
+                } else {
+                    super.withEnv(key, value);
+                }
+            });
+        } finally {
+            applyingAuthConfig = false;
+        }
+    }
+
+    /** A backed map view which records caller writes even when the value is unchanged. */
+    private static final class TrackedEnvironment extends AbstractMap<String, String> {
+        private final Map<String, String> env;
+        private final BiConsumer<String, String> written;
+
+        private TrackedEnvironment(Map<String, String> env, BiConsumer<String, String> written) {
+            this.env = env;
+            this.written = written;
+        }
+
+        @Override
+        public String get(Object key) {
+            return env.get(key);
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            return env.containsKey(key);
+        }
+
+        @Override
+        public int size() {
+            return env.size();
+        }
+
+        @Override
+        public String put(String key, String value) {
+            String previous = env.put(key, value);
+            written.accept(key, value);
+            return previous;
+        }
+
+        @Override
+        public String remove(Object key) {
+            boolean present = env.containsKey(key);
+            String previous = env.remove(key);
+            if (present && key instanceof String name) {
+                written.accept(name, null);
+            }
+            return previous;
+        }
+
+        @Override
+        public Set<Entry<String, String>> entrySet() {
+            return new AbstractSet<>() {
+                @Override
+                public int size() {
+                    return env.size();
+                }
+
+                @Override
+                public Iterator<Entry<String, String>> iterator() {
+                    Iterator<Entry<String, String>> entries = env.entrySet().iterator();
+                    return new Iterator<>() {
+                        private Entry<String, String> current;
+
+                        @Override
+                        public boolean hasNext() {
+                            return entries.hasNext();
+                        }
+
+                        @Override
+                        public Entry<String, String> next() {
+                            current = entries.next();
+                            Entry<String, String> entry = current;
+                            return new Entry<>() {
+                                @Override
+                                public String getKey() {
+                                    return entry.getKey();
+                                }
+
+                                @Override
+                                public String getValue() {
+                                    return entry.getValue();
+                                }
+
+                                @Override
+                                public String setValue(String value) {
+                                    String previous = entry.setValue(value);
+                                    written.accept(entry.getKey(), value);
+                                    return previous;
+                                }
+
+                                @Override
+                                public boolean equals(Object other) {
+                                    return other instanceof Entry<?, ?> that
+                                            && Objects.equals(getKey(), that.getKey())
+                                            && Objects.equals(getValue(), that.getValue());
+                                }
+
+                                @Override
+                                public int hashCode() {
+                                    return Objects.hashCode(getKey()) ^ Objects.hashCode(getValue());
+                                }
+                            };
+                        }
+
+                        @Override
+                        public void remove() {
+                            entries.remove();
+                            written.accept(current.getKey(), null);
+                        }
+                    };
+                }
+            };
+        }
     }
 
     /**
@@ -416,7 +584,7 @@ public class FlociOciContainer extends AbstractFlociContainer<FlociOciContainer>
         AuthConfig.Builder builder = authConfig.toBuilder();
         configurer.accept(builder);
         this.authConfig = builder.build();
-        authConfig.applyEnvVarsToContainer(this);
+        applyAuthConfig();
         return this;
     }
 

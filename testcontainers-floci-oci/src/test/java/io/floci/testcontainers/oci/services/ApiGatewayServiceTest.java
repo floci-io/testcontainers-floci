@@ -10,7 +10,7 @@ import com.oracle.bmc.apigateway.model.Gateway;
 import com.oracle.bmc.apigateway.model.StockResponseBackend;
 import com.oracle.bmc.apigateway.requests.CreateDeploymentRequest;
 import com.oracle.bmc.apigateway.requests.CreateGatewayRequest;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import org.junit.jupiter.api.Test;
 
 import java.io.OutputStream;
@@ -31,7 +31,7 @@ class ApiGatewayServiceTest extends AbstractServiceTest {
                     .createGatewayDetails(CreateGatewayDetails.builder()
                             .compartmentId(tenancyId())
                             .endpointType(Gateway.EndpointType.Public)
-                            .subnetId(TestNetworks.create(floci).subnetId())
+                            .subnetId(TestNetworking.createSubnet(floci))
                             .displayName("gateway-" + System.nanoTime())
                             .build())
                     .build()).getGateway();

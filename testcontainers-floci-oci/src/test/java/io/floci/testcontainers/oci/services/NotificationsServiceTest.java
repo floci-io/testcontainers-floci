@@ -20,12 +20,14 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 class NotificationsServiceTest extends AbstractServiceTest {
 
@@ -69,15 +71,23 @@ class NotificationsServiceTest extends AbstractServiceTest {
                     .messageDetails(MessageDetails.builder().title("Alert").body("disk full").build())
                     .build()).getPublishResult().getMessageId();
             assertThat(messageId).isNotBlank();
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                    assertThat(capturedMessages(subscription.getId())).contains(messageId, "disk full"));
         }
     }
 
-    private static String capturedConfirmationUrl(String subscriptionId) throws Exception {
+    private static String capturedMessages(String subscriptionId) throws Exception {
         HttpResponse<String> response = HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create(
                         floci.getEndpoint() + "/_floci-oci/notifications/messages?subscriptionId=" + subscriptionId))
                 .build(), HttpResponse.BodyHandlers.ofString());
-        Matcher matcher = CONFIRMATION_URL.matcher(response.body());
-        assertThat(matcher.find()).as(response.body()).isTrue();
+        assertThat(response.statusCode()).isEqualTo(200);
+        return response.body();
+    }
+
+    private static String capturedConfirmationUrl(String subscriptionId) throws Exception {
+        String messages = capturedMessages(subscriptionId);
+        Matcher matcher = CONFIRMATION_URL.matcher(messages);
+        assertThat(matcher.find()).as(messages).isTrue();
         return matcher.group(1);
     }
 

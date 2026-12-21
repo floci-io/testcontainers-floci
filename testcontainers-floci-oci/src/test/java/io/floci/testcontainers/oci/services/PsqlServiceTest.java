@@ -17,7 +17,7 @@ import com.oracle.bmc.psql.requests.GetDbSystemRequest;
 import com.oracle.bmc.psql.requests.GetWorkRequestRequest;
 import com.oracle.bmc.psql.requests.ListShapesRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -88,7 +88,7 @@ class PsqlServiceTest extends AbstractServiceTest {
                         .dbVersion("16")
                         .shape("PostgreSQL.VM.Standard.E4.Flex.2.32GB")
                         .storageDetails(OciOptimizedStorageDetails.builder().isRegionallyDurable(true).build())
-                        .networkDetails(NetworkDetails.builder().subnetId(TestNetworks.create(container).subnetId()).build())
+                        .networkDetails(NetworkDetails.builder().subnetId(TestNetworking.createSubnet(container)).build())
                         .credentials(Credentials.builder()
                                 .username(USER)
                                 .passwordDetails(PlainTextPasswordDetails.builder().password(PASSWORD).build())

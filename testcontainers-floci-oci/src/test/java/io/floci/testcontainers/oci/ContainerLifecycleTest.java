@@ -101,7 +101,7 @@ class ContainerLifecycleTest {
                     .createApplicationDetails(CreateApplicationDetails.builder()
                             .compartmentId(container.getTenancyId())
                             .displayName("lifecycle")
-                            .subnetIds(List.of(TestNetworks.create(container).subnetId()))
+                            .subnetIds(List.of(TestNetworking.createSubnet(container)))
                             .build())
                     .build()).getApplication().getId();
             functionId = management.createFunction(CreateFunctionRequest.builder()

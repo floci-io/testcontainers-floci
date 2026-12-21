@@ -14,7 +14,7 @@ import com.oracle.bmc.mysql.requests.GetDbSystemRequest;
 import com.oracle.bmc.mysql.requests.GetWorkRequestRequest;
 import com.oracle.bmc.mysql.requests.ListShapesRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -89,7 +89,7 @@ class MysqlServiceTest extends AbstractServiceTest {
                         .compartmentId(container.getTenancyId())
                         .displayName("mysql-" + System.nanoTime())
                         .shapeName("MySQL.2")
-                        .subnetId(TestNetworks.create(container).subnetId())
+                        .subnetId(TestNetworking.createSubnet(container))
                         .mysqlVersion("8.4")
                         .adminUsername("admin_user")
                         .adminPassword("BEstrO0ng_#11")

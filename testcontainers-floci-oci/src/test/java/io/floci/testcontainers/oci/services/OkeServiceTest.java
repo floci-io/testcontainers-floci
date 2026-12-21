@@ -11,7 +11,7 @@ import com.oracle.bmc.containerengine.requests.DeleteClusterRequest;
 import com.oracle.bmc.containerengine.requests.GetClusterRequest;
 import com.oracle.bmc.containerengine.requests.ListClustersRequest;
 import io.floci.testcontainers.oci.FlociOciContainer;
-import io.floci.testcontainers.oci.TestNetworks;
+import io.floci.testcontainers.oci.TestNetworking;
 import io.floci.testcontainers.oci.config.services.OkeConfig;
 import org.junit.jupiter.api.Test;
 
@@ -91,11 +91,12 @@ class OkeServiceTest extends AbstractServiceTest {
      */
     private static String createCluster(ContainerEngineClient oke, FlociOciContainer container, String name) {
         String compartmentId = container.getTenancyId();
+        String vcnId = TestNetworking.createVcn(container);
         oke.createCluster(CreateClusterRequest.builder()
                 .createClusterDetails(CreateClusterDetails.builder()
                         .compartmentId(compartmentId)
                         .name(name)
-                        .vcnId(TestNetworks.create(container).vcnId())
+                        .vcnId(vcnId)
                         .kubernetesVersion("v1.30.1")
                         .build())
                 .build());
