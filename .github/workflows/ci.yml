@@ -11,6 +11,14 @@ permissions:
       contents: read
 
 jobs:
+  configuration-contract:
+    name: Configuration contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check pinned core configuration aliases
+        run: python3 scripts/check-config-contract.py --self-test
+
   # Unit tests of all modules: every test not tagged "integration", no Docker needed
   unit:
     runs-on: ubuntu-latest
@@ -82,7 +90,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: java-kotlin
 
@@ -97,7 +105,7 @@ jobs:
         run: mvn -B test-compile
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
 
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -108,14 +116,19 @@ jobs:
           severity: CRITICAL,HIGH
 
       - name: Upload Trivy results to GitHub Security
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         if: always()
         with:
           sarif_file: trivy-results.sarif
           category: trivy
 
+      # Fork and Dependabot runs can have read-only tokens even with job-level write permissions.
       - name: Submit Dependency Snapshot
+        if: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         uses: advanced-security/maven-dependency-submission-action@a64327a7329c9939cf675e458452febe1894a70c # v6.0.1
+        with:
+          # Dependency review compares snapshots on the head branch, not the synthetic PR merge ref.
+          snapshot-ref: ${{ github.head_ref && format('refs/heads/{0}', github.head_ref) || github.ref }}
 
   # One test report over the unit job and all integration jobs
   report:
@@ -136,4 +149,7 @@ jobs:
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
         with:
           report_paths: 'test-reports/**/TEST-*.xml'
-          comment: 'true'
+          # Keep annotations and the job summary when the token cannot create checks or PR comments.
+          annotate_only: ${{ github.actor == 'dependabot[bot]' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) }}
+          comment: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+          job_summary: 'true'

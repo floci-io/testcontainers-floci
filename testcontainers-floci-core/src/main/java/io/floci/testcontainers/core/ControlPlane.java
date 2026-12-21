@@ -3,6 +3,8 @@ package io.floci.testcontainers.core;
 import io.floci.testcontainers.core.ControlPlanePaths.Endpoint;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.testcontainers.shaded.com.fasterxml.jackson.databind.DeserializationFeature;
+import org.testcontainers.shaded.com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -115,14 +117,21 @@ public final class ControlPlane {
      */
     public static final class Readiness {
 
-        private static final Pattern READY_TRUE = Pattern.compile("\"ready\"\\s*:\\s*true");
+        private static final ObjectMapper JSON = new ObjectMapper()
+                .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
         private final Endpoint endpoint;
         private final Predicate<Response> ready;
+        private final boolean requireHealthy;
 
         private Readiness(Endpoint endpoint, Predicate<Response> ready) {
+            this(endpoint, ready, false);
+        }
+
+        private Readiness(Endpoint endpoint, Predicate<Response> ready, boolean requireHealthy) {
             this.endpoint = endpoint;
             this.ready = ready;
+            this.requireHealthy = requireHealthy;
         }
 
         /**
@@ -142,7 +151,17 @@ public final class ControlPlane {
          * @return the readiness
          */
         public static Readiness initReady() {
-            return init(response -> response.statusCode() == 200 && READY_TRUE.matcher(response.body()).find());
+            return new Readiness(Endpoint.INIT, response -> {
+                if (response.statusCode() != 200) {
+                    return false;
+                }
+                try {
+                    var ready = JSON.readTree(response.body()).path("completed").path("ready");
+                    return ready.isBoolean() && ready.booleanValue();
+                } catch (IOException e) {
+                    return false;
+                }
+            }, true);
         }
 
         /**
@@ -160,7 +179,13 @@ public final class ControlPlane {
             return endpoint;
         }
 
-        boolean isReady(Response response) {
+        /**
+         * Tests an endpoint response against this readiness rule.
+         *
+         * @param response the endpoint response
+         * @return whether the readiness rule accepts it
+         */
+        public boolean isReady(Response response) {
             return ready.test(response);
         }
     }
@@ -232,23 +257,33 @@ public final class ControlPlane {
         while (true) {
             try {
                 if (!probed) {
-                    Response health = get(descriptor.getHealthPath(), PROBE_TIMEOUT);
+                    Response health = get(mode == Mode.LEGACY
+                            ? descriptor.getLegacyControlPlanePaths().getHealthPath()
+                            : descriptor.getHealthPath(), PROBE_TIMEOUT);
                     lastAnswer = health;
-                    if (isHealthDecisive()) {
+                    if (mode == Mode.LEGACY) {
+                        if (!health.isNotFound()) {
+                            checkCloud(health);
+                        }
+                        probed = !readiness.requireHealthy || health.statusCode() == 200;
+                        if (readiness.getEndpoint() == Endpoint.HEALTH && readiness.isReady(health)) {
+                            return;
+                        }
+                    } else if (isHealthDecisive()) {
                         Mode detected = classify(health);
                         if (detected == Mode.LEGACY) {
-                            probed = true;
+                            probed = !readiness.requireHealthy;
                             continue;
                         }
                         if (detected == Mode.CONTRACT) {
-                            probed = true;
+                            probed = !readiness.requireHealthy || health.statusCode() == 200;
                             if (readiness.getEndpoint() == Endpoint.HEALTH && readiness.isReady(health)) {
                                 return;
                             }
                         }
                     } else if (!health.isNotFound()) {
                         // The image serves this health path either way, so a 404 only means "not up yet"
-                        probed = true;
+                        probed = !readiness.requireHealthy || health.statusCode() == 200;
                         checkCloud(health);
                         if (readiness.getEndpoint() == Endpoint.HEALTH && readiness.isReady(health)) {
                             return;

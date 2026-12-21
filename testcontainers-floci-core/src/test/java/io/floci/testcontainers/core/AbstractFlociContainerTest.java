@@ -59,11 +59,11 @@ class AbstractFlociContainerTest {
     }
 
     @Test
-    void shouldWaitForControlPlaneHealth() {
+    void shouldWaitForControlPlaneInitReadiness() {
         try (TestFlociContainer container = new TestFlociContainer()) {
             assertThat(container.waitStrategy()).isInstanceOf(ControlPlaneWaitStrategy.class);
             assertThat(((ControlPlaneWaitStrategy) container.waitStrategy()).getReadiness().getEndpoint())
-                    .isEqualTo(ControlPlanePaths.Endpoint.HEALTH);
+                    .isEqualTo(ControlPlanePaths.Endpoint.INIT);
             assertThat(container.getControlPlane().getMode()).isEqualTo(ControlPlane.Mode.UNDETECTED);
         }
     }

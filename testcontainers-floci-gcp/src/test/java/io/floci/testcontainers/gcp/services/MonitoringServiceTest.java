@@ -25,6 +25,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.time.Duration.ofSeconds;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -92,8 +94,8 @@ class MonitoringServiceTest extends AbstractServiceTest {
                                 .setTimeout(Duration.newBuilder().setSeconds(10))
                                 .build());
 
-                await().atMost(java.time.Duration.ofSeconds(30))
-                        .pollInterval(java.time.Duration.ofSeconds(1))
+                await().atMost(ofSeconds(30))
+                        .pollInterval(ofSeconds(1))
                         .untilAsserted(() -> assertThat(listTimeSeries(metrics, project,
                                 "metric.type = \"monitoring.googleapis.com/uptime_check/check_passed\""))
                                 .singleElement()

@@ -1,5 +1,7 @@
 package io.floci.testcontainers.config;
 
+import io.floci.testcontainers.core.EnvironmentAliases;
+
 import org.testcontainers.containers.Container;
 
 import java.util.Optional;
@@ -147,6 +149,8 @@ public class TlsConfig {
             container.withEnv("FLOCI_TLS_EXTRA_CA_PATH", extraCaPath);
         }
 
+        EnvironmentAliases.apply(container, "FLOCI_TLS_HTTPS_PORT", enabled ? String.valueOf(awsHttpsPort) : null);
+
         if (enabled) {
             container.withEnv("FLOCI_TLS_SELF_SIGNED", String.valueOf(selfSigned));
 
@@ -156,8 +160,6 @@ public class TlsConfig {
             if (keyPath != null) {
                 container.withEnv("FLOCI_TLS_KEY_PATH", keyPath);
             }
-
-            container.withEnv("FLOCI_TLS_AWS_HTTPS_PORT", String.valueOf(awsHttpsPort));
         }
     }
 

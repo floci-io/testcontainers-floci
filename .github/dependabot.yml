@@ -3,6 +3,8 @@ updates:
   - package-ecosystem: maven
     directory: /
     ignore:
+      # Keep the compatible Athena client until the contract emulator supports its newer protocol.
+      - dependency-name: "software.amazon.awssdk:athena"
       # Pinned to the last JSON-protocol client, see testcontainers-floci-aws/pom.xml
       - dependency-name: "software.amazon.awssdk:translate"
       # Pinned to the last JSON-protocol clients (aws-sdk-json-protocol.version in testcontainers-floci-aws/pom.xml):

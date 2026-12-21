@@ -1,5 +1,7 @@
 package io.floci.testcontainers.az.config.services;
 
+import io.floci.testcontainers.core.EnvironmentAliases;
+
 import io.floci.testcontainers.core.config.services.AbstractServiceConfig;
 import io.floci.testcontainers.core.config.services.AbstractServiceConfigBuilder;
 import org.testcontainers.containers.Container;
@@ -115,6 +117,8 @@ public class FunctionsConfig extends AbstractServiceConfig<FunctionsConfig.Build
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_AZ_SERVICES_FUNCTIONS_ENABLED", String.valueOf(isEnabled()));
 
+        EnvironmentAliases.apply(container, "FLOCI_AZ_DOCKER_HOST_OVERRIDE", isEnabled() ? dockerHostOverride : null);
+
         if (isEnabled()) {
             container.withEnv("FLOCI_AZ_SERVICES_FUNCTIONS_MOCKED", String.valueOf(mocked));
             container.withEnv("FLOCI_AZ_SERVICES_FUNCTIONS_EPHEMERAL", String.valueOf(ephemeral));
@@ -124,9 +128,6 @@ public class FunctionsConfig extends AbstractServiceConfig<FunctionsConfig.Build
                 container.withEnv("FLOCI_AZ_SERVICES_FUNCTIONS_CODE_PATH", codePath);
             }
 
-            if (dockerHostOverride != null) {
-                container.withEnv("FLOCI_AZ_SERVICES_FUNCTIONS_DOCKER_HOST_OVERRIDE", dockerHostOverride);
-            }
         }
     }
 

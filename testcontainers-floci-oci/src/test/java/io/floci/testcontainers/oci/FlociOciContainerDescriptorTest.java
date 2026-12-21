@@ -24,7 +24,7 @@ class FlociOciContainerDescriptorTest {
         assertThat(FlociOciContainer.DESCRIPTOR.getLegacyControlPlanePaths().getResetPath()).contains("/_floci-oci/state/reset");
         assertThat(FlociOciContainer.DESCRIPTOR.getLegacyControlPlanePaths().getTlsCertPath()).isEmpty();
         assertThat(FlociOciContainer.DESCRIPTOR.getLogLevelEnvVar()).isEqualTo("QUARKUS_LOG_CATEGORY__IO_FLOCI_OCI__LEVEL");
-        assertThat(FlociOciContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_OCI_SERVICES_DOCKER_NETWORK");
+        assertThat(FlociOciContainer.DESCRIPTOR.getNetworkEnvVar()).isEqualTo("FLOCI_OCI_DOCKER_NETWORK");
         assertThat(FlociOciContainer.DESCRIPTOR.getResourceNamespaceEnvVar()).isEqualTo("FLOCI_OCI_DOCKER_RESOURCE_NAMESPACE");
         assertThat(FlociOciContainer.DESCRIPTOR.getTlsHttpsPortEnvVar()).isEqualTo("FLOCI_OCI_TLS_HTTPS_PORT");
     }
