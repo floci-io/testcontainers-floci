@@ -66,11 +66,11 @@ class AbstractFlociContainerTest {
     }
 
     @Test
-    void shouldWaitForControlPlaneHealth() {
+    void shouldWaitForControlPlaneInitReadiness() {
         try (TestFlociContainer container = new TestFlociContainer()) {
             assertThat(container.waitStrategy()).isInstanceOf(ControlPlaneWaitStrategy.class);
             assertThat(((ControlPlaneWaitStrategy) container.waitStrategy()).getReadiness().getEndpoint())
-                    .isEqualTo(ControlPlanePaths.Endpoint.HEALTH);
+                    .isEqualTo(ControlPlanePaths.Endpoint.INIT);
             assertThat(container.getControlPlane().getMode()).isEqualTo(ControlPlane.Mode.UNDETECTED);
         }
     }
@@ -383,6 +383,20 @@ class AbstractFlociContainerTest {
         AbstractFlociContainer.disableSelinuxLabelsIfDockerSocketIsMounted(createContainerCmd(hostConfig));
 
         assertThat(hostConfig.getSecurityOpts()).containsExactly("label=type:container_runtime_t");
+    }
+
+    @Test
+    void shouldKeepOneSelinuxModifierAcrossReconfiguration() {
+        try (TestFlociContainer container = new TestFlociContainer()) {
+            container.configure();
+            int modifierCount = container.getCreateContainerCmdModifiers().size();
+            container.configure();
+            assertThat(container.getCreateContainerCmdModifiers()).hasSize(modifierCount);
+            assertThat(applyCreateContainerCmdModifiers(container).getSecurityOpts())
+                    .containsExactly("label=disable");
+            container.withDockerSocket(false).configure();
+            assertThat(applyCreateContainerCmdModifiers(container).getSecurityOpts()).isNull();
+        }
     }
 
     /**
