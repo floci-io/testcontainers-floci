@@ -36,15 +36,12 @@ class EcrServiceTest extends AbstractServiceTest {
         ecr = client(EcrClient.builder());
         repoName = "test-repo-" + System.currentTimeMillis();
 
-        String registryUrl = floci.getHost() + ":" + floci.getEcrConfig().getRegistryBasePort();
-        ecrImageName = registryUrl + "/" + repoName;
-        ecrImageRef = ecrImageName + ":" + SOURCE_IMAGE_TAG;
-
-        // Obtain ECR authorization
+        // Obtain ECR authorization, for the registry endpoint ECR returns with it
         var authData = ecr.getAuthorizationToken().authorizationData().get(0);
         byte[] decoded = Base64.getDecoder().decode(authData.authorizationToken());
         String[] credentials = new String(decoded).split(":", 2);
-        authConfig = new AuthConfig().withUsername(credentials[0]).withPassword(credentials[1]);
+        authConfig = new AuthConfig().withUsername(credentials[0]).withPassword(credentials[1])
+                .withRegistryAddress(authData.proxyEndpoint());
     }
 
     @Test
@@ -54,6 +51,10 @@ class EcrServiceTest extends AbstractServiceTest {
 
         assertThat(repo.repositoryArn()).isNotBlank();
         assertThat(repo.repositoryUri()).isNotBlank();
+
+        // Images are pushed and pulled by the repository URI, as ECR clients address them
+        ecrImageName = repo.repositoryUri();
+        ecrImageRef = ecrImageName + ":" + SOURCE_IMAGE_TAG;
     }
 
     @Test
