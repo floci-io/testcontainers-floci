@@ -1,5 +1,8 @@
 package io.floci.testcontainers;
 
+import com.github.dockerjava.api.command.CreateContainerCmd;
+import org.testcontainers.DockerClientFactory;
+
 import io.floci.testcontainers.config.services.AbstractServiceConfig;
 import io.floci.testcontainers.core.testing.TestImages;
 
@@ -8,12 +11,20 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.event.Level;
 import org.testcontainers.containers.BindMode;
+import org.testcontainers.core.CreateContainerCmdModifier;
 import org.testcontainers.containers.TransferableCopyInspector;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.sqs.SqsClient;
 
+import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -219,6 +230,141 @@ class FlociContainerTest {
 
             assertThat(container.execInContainer("test", "-f", "/tmp/floci-start-script-completed")
                     .getExitCode()).isZero();
+        }
+    }
+
+    @Test
+    void shouldResolveImageCommandDefaults() {
+        String[] imageEntrypoint = {"/image-entrypoint"};
+        String[] imageCommand = {"image-argument"};
+        assertThat(FlociContainer.resolveStartCommand(imageEntrypoint, imageCommand, null, null))
+                .containsExactly("/image-entrypoint", "image-argument");
+        assertThat(FlociContainer.resolveStartCommand(imageEntrypoint, imageCommand, null,
+                new String[]{"caller-argument"}))
+                .containsExactly("/image-entrypoint", "caller-argument");
+        assertThat(FlociContainer.resolveStartCommand(imageEntrypoint, imageCommand, new String[0], null))
+                .containsExactly("image-argument");
+        assertThat(FlociContainer.resolveStartCommand(null, null, null, null)).isEmpty();
+    }
+
+    @Test
+    void shouldNotInheritImageCommandWithAnExplicitEntrypoint() {
+        String[] imageEntrypoint = {"/image-entrypoint"};
+        String[] imageCommand = {"image-argument"};
+        String[] callerEntrypoint = {"/caller-entrypoint"};
+        assertThat(FlociContainer.resolveStartCommand(imageEntrypoint, imageCommand, callerEntrypoint, null))
+                .containsExactly("/caller-entrypoint");
+        assertThat(FlociContainer.resolveStartCommand(imageEntrypoint, imageCommand, callerEntrypoint, new String[0]))
+                .containsExactly("/caller-entrypoint");
+        assertThat(FlociContainer.resolveStartCommand(imageEntrypoint, imageCommand, callerEntrypoint,
+                new String[]{"caller-argument"}))
+                .containsExactly("/caller-entrypoint", "caller-argument");
+    }
+
+    @Test
+    void shouldCaptureStartupCommandAfterCallerModifiersOnEveryConfigure() {
+        try (FlociContainer container = new FlociContainer().disableAllServices().withDockerSocket(false)) {
+            CreateContainerCmdModifier caller = cmd -> cmd.withEntrypoint("/caller-entrypoint");
+            container.getCreateContainerCmdModifiers().add(caller);
+            container.configure();
+            int modifierCount = container.getCreateContainerCmdModifiers().size();
+            assertThat(container.getCreateContainerCmdModifiers()).last().isNotSameAs(caller);
+            container.configure();
+            assertThat(container.getCreateContainerCmdModifiers()).hasSize(modifierCount);
+            assertThat(container.getCreateContainerCmdModifiers()).last().isNotSameAs(caller);
+        }
+    }
+
+    @Test
+    void shouldExportBaseUrlAndRunCommandInStartScript() {
+        assertThat(FlociContainer.startScript("http://localhost:32781",
+                List.of("/usr/local/bin/docker-entrypoint.sh", "/app/application", "-Dvalue=it's quoted")))
+                .isEqualTo("""
+                        #!/bin/sh
+                        export FLOCI_BASE_URL='http://localhost:32781'
+                        exec '/usr/local/bin/docker-entrypoint.sh' '/app/application' '-Dvalue=it'"'"'s quoted'
+                        """);
+    }
+
+    @Test
+    @Tag("integration")
+    void shouldPassMappedEndpointAsBaseUrl() {
+        try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
+                .withSqsConfig(c -> c.enabled(true))) {
+            container.start();
+
+            assertThat(createQueue(container, "base-url")).startsWith(container.getEndpoint() + "/");
+        }
+    }
+
+    @Test
+    @Tag("integration")
+    void shouldKeepBaseUrlSetByCaller() {
+        try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
+                .withSqsConfig(c -> c.enabled(true))
+                .withEnv("FLOCI_BASE_URL", "http://floci.example:4566")) {
+            container.start();
+
+            assertThat(createQueue(container, "base-url")).startsWith("http://floci.example:4566/");
+        }
+    }
+
+    @Test
+    @Tag("integration")
+    void shouldRunCallerCommandThroughTheStartupGate() {
+        try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
+                .withSqsConfig(c -> c.enabled(true))
+                .withCommand("sh", "-c", "echo caller-command-reached; exec \"$@\"", "caller-command")) {
+            container.withCreateContainerCmdModifier(cmd -> {
+                List<String> command = new ArrayList<>(List.of(cmd.getCmd()));
+                command.addAll(imageStartupCommand(cmd));
+                cmd.withCmd(command.toArray(String[]::new));
+            });
+            container.start();
+            assertThat(container.getLogs()).contains("caller-command-reached");
+            assertThat(createQueue(container, "caller-command")).startsWith(container.getEndpoint() + "/");
+        }
+    }
+
+    @Test
+    @Tag("integration")
+    void shouldRunCallerEntrypointWithoutInheritedImageArguments() {
+        try (FlociContainer container = new FlociContainer(IMAGE).disableAllServices()
+                .withSqsConfig(c -> c.enabled(true))) {
+            container.withCreateContainerCmdModifier(cmd -> {
+                String original = imageStartupCommand(cmd).stream()
+                        .map(value -> "'" + value.replace("'", "'\"'\"'") + "'")
+                        .collect(Collectors.joining(" "));
+                cmd.withEntrypoint("sh", "-c", "echo caller-entrypoint-argc=$#; exec " + original,
+                                "caller-entrypoint")
+                        .withCmd(new String[0]);
+            });
+            container.start();
+            assertThat(container.getLogs()).contains("caller-entrypoint-argc=0");
+            assertThat(createQueue(container, "caller-entrypoint")).startsWith(container.getEndpoint() + "/");
+        }
+    }
+
+    private static List<String> imageStartupCommand(CreateContainerCmd cmd) {
+        var image = DockerClientFactory.instance().client().inspectImageCmd(cmd.getImage()).exec().getConfig();
+        List<String> command = new ArrayList<>();
+        if (image.getEntrypoint() != null) {
+            command.addAll(List.of(image.getEntrypoint()));
+        }
+        if (image.getCmd() != null) {
+            command.addAll(List.of(image.getCmd()));
+        }
+        return command;
+    }
+
+    private static String createQueue(FlociContainer container, String queueName) {
+        try (SqsClient sqs = SqsClient.builder()
+                .endpointOverride(URI.create(container.getEndpoint()))
+                .region(Region.of(container.getRegion()))
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(container.getAccessKey(), container.getSecretKey())))
+                .build()) {
+            return sqs.createQueue(r -> r.queueName(queueName)).queueUrl();
         }
     }
 
@@ -467,6 +613,26 @@ class FlociContainerTest {
 
             assertThat(container.getBinds())
                     .anyMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
+        }
+    }
+
+    @Test
+    void shouldRequireDockerSocketForEmrServicesOnlyInDockerRunnerMode() {
+        try (FlociContainer emr = new FlociContainer().disableAllServices();
+             FlociContainer emrServerless = new FlociContainer().disableAllServices();
+             FlociContainer immediate = new FlociContainer().disableAllServices()) {
+            emr.withEmrConfig(c -> c.enabled(true).runnerMode("docker")).configure();
+            emrServerless.withEmrServerlessConfig(c -> c.enabled(true).runnerMode("docker")).configure();
+            immediate.withEmrConfig(c -> c.enabled(true))
+                    .withEmrServerlessConfig(c -> c.enabled(true))
+                    .configure();
+
+            assertThat(emr.getBinds())
+                    .anyMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
+            assertThat(emrServerless.getBinds())
+                    .anyMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
+            assertThat(immediate.getBinds())
+                    .noneMatch(b -> "/var/run/docker.sock".equals(b.getVolume().getPath()));
         }
     }
 
