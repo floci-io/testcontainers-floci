@@ -47,6 +47,7 @@ class FunctionsServiceTest extends AbstractServiceTest {
     void shouldInvokeMockedFunction() throws Exception {
         try (FlociOciContainer mocked = new FlociOciContainer(IMAGE)
                 .disableAllServices()
+                .withNetworkingConfig(c -> c.enabled(true))
                 .withFunctionsConfig(c -> c.enabled(true).mock(true))) {
             mocked.start();
 
@@ -66,6 +67,7 @@ class FunctionsServiceTest extends AbstractServiceTest {
         try (FlociOciContainer fn = new FlociOciContainer(IMAGE)
                 .withDedicatedNetwork()
                 .disableAllServices()
+                .withNetworkingConfig(c -> c.enabled(true))
                 .withFunctionsConfig(c -> c.enabled(true))) {
             fn.start();
 
