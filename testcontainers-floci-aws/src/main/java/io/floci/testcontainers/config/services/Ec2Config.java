@@ -166,7 +166,9 @@ public class Ec2Config extends AbstractServiceConfig<Ec2Config.Builder> {
     /**
      * Returns whether TCP ports opened by an instance's security-group ingress rules are
      * published on the host via a socat sidecar container, both at launch and on later
-     * authorize-security-group-ingress. When {@code false}, security groups are metadata only.
+     * authorize-security-group-ingress. With security-group enforcement on, only ports a rule opens
+     * to every address ({@code 0.0.0.0/0} or {@code ::/0}) are published. When {@code false}, none
+     * are.
      *
      * @return {@code true} if published security-group ports are enabled
      */
@@ -651,7 +653,8 @@ public class Ec2Config extends AbstractServiceConfig<Ec2Config.Builder> {
         /**
          * Sets whether TCP ports opened by an instance's security-group ingress rules are
          * published on the host via a socat sidecar container, both at launch and on later
-         * authorize-security-group-ingress.
+         * authorize-security-group-ingress. With security-group enforcement on, only ports a rule
+         * opens to every address ({@code 0.0.0.0/0} or {@code ::/0}) are published.
          *
          * @param publishSecurityGroupPorts {@code true} to publish security-group ports
          *                                   (default {@value DEFAULT_PUBLISH_SECURITY_GROUP_PORTS})

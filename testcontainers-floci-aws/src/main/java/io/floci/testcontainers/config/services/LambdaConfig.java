@@ -36,7 +36,7 @@ public class LambdaConfig extends AbstractServiceConfig<LambdaConfig.Builder> {
     private static final int DEFAULT_ZIP_MAX_ENTRIES = 100000;
     private static final int DEFAULT_ASYNC_RETRY_DELAY_SECONDS = 60;
     private static final boolean DEFAULT_HONOUR_ARCHITECTURES = false;
-    private static final int DEFAULT_WARM_POOL_MAX_TOTAL = 0;
+    private static final int DEFAULT_WARM_POOL_MAX_TOTAL = 128;
     private static final boolean DEFAULT_ACCEPT_EXTERNAL_LAYER_ARNS = false;
     private static final boolean DEFAULT_RECONCILE_CONTAINERS_ON_STARTUP = true;
     private static final int DEFAULT_INIT_TIMEOUT_SECONDS = 10;
@@ -419,7 +419,8 @@ public class LambdaConfig extends AbstractServiceConfig<LambdaConfig.Builder> {
      * Returns the maximum number of idle (warm) containers kept across all functions.
      *
      * <p>When a release would push the total past this, the least-recently-used idle container of any
-     * function is stopped first. {@code 0} disables the bound. Busy containers are not counted; their ceiling
+     * function is stopped first. The default keeps a stack of many functions from accumulating one warm container
+     * per function touched. {@code 0} disables the bound. Busy containers are not counted; their ceiling
      * is the region concurrency limit.
      *
      * @return the maximum number of idle (warm) containers kept across all functions
@@ -1043,7 +1044,8 @@ public class LambdaConfig extends AbstractServiceConfig<LambdaConfig.Builder> {
          * Sets the maximum number of idle (warm) containers kept across all functions.
          *
          * <p>When a release would push the total past this, the least-recently-used idle container of any
-         * function is stopped first. {@code 0} disables the bound. Busy containers are not counted; their
+         * function is stopped first. The default keeps a stack of many functions from accumulating one warm
+         * container per function touched. {@code 0} disables the bound. Busy containers are not counted; their
          * ceiling is the region concurrency limit.
          *
          * @param warmPoolMaxTotal the maximum number of idle (warm) containers kept across all functions (default {@value DEFAULT_WARM_POOL_MAX_TOTAL})

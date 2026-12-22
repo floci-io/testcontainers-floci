@@ -346,6 +346,7 @@ class FlociContainerTest {
                     container.getGuardDutyConfig(),
                     container.getCloudHsmV2Config(),
                     container.getEmrServerlessConfig(),
+                    container.getEmrContainersConfig(),
                     container.getFisConfig(),
                     container.getConnectConfig(),
                     container.getSsoAdminConfig(),

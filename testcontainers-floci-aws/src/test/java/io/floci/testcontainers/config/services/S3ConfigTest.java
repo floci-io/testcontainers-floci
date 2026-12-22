@@ -15,6 +15,7 @@ class S3ConfigTest {
         assertThat(config.getDefaultPresignExpirySeconds()).isEqualTo(3600);
         assertThat(config.isEnforceAuth()).isFalse();
         assertThat(config.isGlobalBucketNamespace()).isFalse();
+        assertThat(config.isRegionRedirect()).isTrue();
         assertThat(config.isLifecycleSweepEnabled()).isTrue();
         assertThat(config.getLifecycleSweepIntervalSeconds()).isEqualTo(60);
         assertThat(config.getRestoreCompletionDelaySeconds()).isEqualTo(0L);
@@ -27,6 +28,7 @@ class S3ConfigTest {
                 .defaultPresignExpirySeconds(7200)
                 .enforceAuth(true)
                 .globalBucketNamespace(true)
+                .regionRedirect(false)
                 .lifecycleSweepEnabled(false)
                 .lifecycleSweepIntervalSeconds(300)
                 .restoreCompletionDelaySeconds(30L)
@@ -35,6 +37,7 @@ class S3ConfigTest {
         assertThat(config.getDefaultPresignExpirySeconds()).isEqualTo(7200);
         assertThat(config.isEnforceAuth()).isTrue();
         assertThat(config.isGlobalBucketNamespace()).isTrue();
+        assertThat(config.isRegionRedirect()).isFalse();
         assertThat(config.isLifecycleSweepEnabled()).isFalse();
         assertThat(config.getLifecycleSweepIntervalSeconds()).isEqualTo(300);
         assertThat(config.getRestoreCompletionDelaySeconds()).isEqualTo(30L);
@@ -50,6 +53,7 @@ class S3ConfigTest {
                 .containsEntry("FLOCI_SERVICES_S3_DEFAULT_PRESIGN_EXPIRY_SECONDS", "3600")
                 .containsEntry("FLOCI_SERVICES_S3_ENFORCE_AUTH", "false")
                 .containsEntry("FLOCI_SERVICES_S3_GLOBAL_BUCKET_NAMESPACE", "false")
+                .containsEntry("FLOCI_SERVICES_S3_REGION_REDIRECT", "true")
                 .containsEntry("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_ENABLED", "true")
                 .containsEntry("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_INTERVAL_SECONDS", "60")
                 .containsEntry("FLOCI_SERVICES_S3_RESTORE_COMPLETION_DELAY_SECONDS", "0");
@@ -62,6 +66,7 @@ class S3ConfigTest {
                 .defaultPresignExpirySeconds(7200)
                 .enforceAuth(true)
                 .globalBucketNamespace(true)
+                .regionRedirect(false)
                 .lifecycleSweepEnabled(false)
                 .lifecycleSweepIntervalSeconds(300)
                 .restoreCompletionDelaySeconds(30L)
@@ -72,6 +77,7 @@ class S3ConfigTest {
                 .containsEntry("FLOCI_SERVICES_S3_DEFAULT_PRESIGN_EXPIRY_SECONDS", "7200")
                 .containsEntry("FLOCI_SERVICES_S3_ENFORCE_AUTH", "true")
                 .containsEntry("FLOCI_SERVICES_S3_GLOBAL_BUCKET_NAMESPACE", "true")
+                .containsEntry("FLOCI_SERVICES_S3_REGION_REDIRECT", "false")
                 .containsEntry("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_ENABLED", "false")
                 .containsEntry("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_INTERVAL_SECONDS", "300")
                 .containsEntry("FLOCI_SERVICES_S3_RESTORE_COMPLETION_DELAY_SECONDS", "30");
@@ -87,6 +93,7 @@ class S3ConfigTest {
                 .doesNotContainKey("FLOCI_SERVICES_S3_DEFAULT_PRESIGN_EXPIRY_SECONDS")
                 .doesNotContainKey("FLOCI_SERVICES_S3_ENFORCE_AUTH")
                 .doesNotContainKey("FLOCI_SERVICES_S3_GLOBAL_BUCKET_NAMESPACE")
+                .doesNotContainKey("FLOCI_SERVICES_S3_REGION_REDIRECT")
                 .doesNotContainKey("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_ENABLED")
                 .doesNotContainKey("FLOCI_SERVICES_S3_LIFECYCLE_SWEEP_INTERVAL_SECONDS")
                 .doesNotContainKey("FLOCI_SERVICES_S3_RESTORE_COMPLETION_DELAY_SECONDS");
@@ -99,6 +106,7 @@ class S3ConfigTest {
                 .defaultPresignExpirySeconds(7200)
                 .enforceAuth(true)
                 .globalBucketNamespace(true)
+                .regionRedirect(false)
                 .lifecycleSweepEnabled(false)
                 .lifecycleSweepIntervalSeconds(300)
                 .restoreCompletionDelaySeconds(30L)
@@ -108,6 +116,7 @@ class S3ConfigTest {
         assertThat(copy.getDefaultPresignExpirySeconds()).isEqualTo(7200);
         assertThat(copy.isEnforceAuth()).isTrue();
         assertThat(copy.isGlobalBucketNamespace()).isTrue();
+        assertThat(copy.isRegionRedirect()).isFalse();
         assertThat(copy.isLifecycleSweepEnabled()).isFalse();
         assertThat(copy.getLifecycleSweepIntervalSeconds()).isEqualTo(300);
         assertThat(copy.getRestoreCompletionDelaySeconds()).isEqualTo(30L);
