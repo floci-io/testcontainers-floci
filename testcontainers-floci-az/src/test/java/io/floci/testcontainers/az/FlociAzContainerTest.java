@@ -118,7 +118,9 @@ class FlociAzContainerTest {
                     container.getAuthorizationConfig(),
                     container.getResourceGraphConfig(),
                     container.getManagementGroupsConfig(),
-                    container.getEmailConfig()
+                    container.getEmailConfig(),
+                    container.getSearchConfig(),
+                    container.getIotHubConfig()
             )).noneMatch(AbstractServiceConfig::isEnabled);
         }
     }
