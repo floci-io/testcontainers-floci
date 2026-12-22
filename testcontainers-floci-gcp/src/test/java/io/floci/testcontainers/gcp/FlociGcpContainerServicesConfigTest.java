@@ -109,9 +109,9 @@ class FlociGcpContainerServicesConfigTest {
     @Test
     void shouldWireStsConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withStsConfig(cfg -> cfg.enabled(false)),
-                c -> c.getStsConfig().isEnabled(), false,
-                "FLOCI_GCP_SERVICES_STS_ENABLED", "false");
+                c -> c.withStsConfig(cfg -> cfg.allowPrivateOidcDiscovery(true)),
+                c -> c.getStsConfig().isAllowPrivateOidcDiscovery(), true,
+                "FLOCI_GCP_SERVICES_STS_ALLOW_PRIVATE_OIDC_DISCOVERY", "true");
     }
 
     @Test
@@ -181,9 +181,9 @@ class FlociGcpContainerServicesConfigTest {
     @Test
     void shouldWireMonitoringConfigIntoContainer() {
         assertConfigWired(
-                c -> c.withMonitoringConfig(cfg -> cfg.enabled(false)),
-                c -> c.getMonitoringConfig().isEnabled(), false,
-                "FLOCI_GCP_SERVICES_MONITORING_ENABLED", "false");
+                c -> c.withMonitoringConfig(cfg -> cfg.evaluationIntervalSeconds(5)),
+                c -> c.getMonitoringConfig().getEvaluationIntervalSeconds(), 5L,
+                "FLOCI_GCP_SERVICES_MONITORING_EVALUATION_INTERVAL_SECONDS", "5");
     }
 
     @Test
@@ -232,6 +232,14 @@ class FlociGcpContainerServicesConfigTest {
                 c -> c.withCloudBillingConfig(cfg -> cfg.enabled(false)),
                 c -> c.getCloudBillingConfig().isEnabled(), false,
                 "FLOCI_GCP_SERVICES_CLOUDBILLING_ENABLED", "false");
+    }
+
+    @Test
+    void shouldWireBillingBudgetsConfigIntoContainer() {
+        assertConfigWired(
+                c -> c.withBillingBudgetsConfig(cfg -> cfg.enabled(false)),
+                c -> c.getBillingBudgetsConfig().isEnabled(), false,
+                "FLOCI_GCP_SERVICES_BILLINGBUDGETS_ENABLED", "false");
     }
 
     @Test
