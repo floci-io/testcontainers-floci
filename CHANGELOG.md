@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.19.0](https://github.com/floci-io/testcontainers-floci/compare/v2.18.1...v2.19.0) (2026-12-23)
+
+
+### Features
+
+* add support for Floci AWS 2.6.0 ([#600](https://github.com/floci-io/testcontainers-floci/issues/600)) ([4b8483a](https://github.com/floci-io/testcontainers-floci/commit/4b8483a0874e3808fe6ddf4286d918126fe8c1f7))
+* add support for Floci AZ 0.18.0 ([#599](https://github.com/floci-io/testcontainers-floci/issues/599)) ([613210a](https://github.com/floci-io/testcontainers-floci/commit/613210a443edfb4b8f965b0f7a906262c17b1f60))
+* add support for Floci GCP 0.14.0 ([#598](https://github.com/floci-io/testcontainers-floci/issues/598)) ([4e35b08](https://github.com/floci-io/testcontainers-floci/commit/4e35b08aab73108b04d86ed0b091101f55aa9660))
+* add support for Floci OCI 0.8.0 ([#597](https://github.com/floci-io/testcontainers-floci/issues/597)) ([abc6dcc](https://github.com/floci-io/testcontainers-floci/commit/abc6dccbbec01b5530d1c01bf3d6951395dc39c3))
+* **az:** add strict parity override setters ([#626](https://github.com/floci-io/testcontainers-floci/issues/626)) ([4c95f13](https://github.com/floci-io/testcontainers-floci/commit/4c95f136f491f430b7813dd8cd489619a2d94248))
+* pass the mapped endpoint to Floci as its base URL ([#602](https://github.com/floci-io/testcontainers-floci/issues/602)) ([eb24557](https://github.com/floci-io/testcontainers-floci/commit/eb24557d0303d425a4b89776468b376f2a5bef69))
+
+
+### Bug Fixes
+
+* **az:** drop a parity override's variable when the override is cleared ([#627](https://github.com/floci-io/testcontainers-floci/issues/627)) ([4d7242a](https://github.com/floci-io/testcontainers-floci/commit/4d7242a4972303ab5a8b1fff5ea2018c0030eb67))
+* **config:** preserve canonical settings and legacy overrides ([#634](https://github.com/floci-io/testcontainers-floci/issues/634)) ([0f3762b](https://github.com/floci-io/testcontainers-floci/commit/0f3762b5a9a50d63a68804c0e6d1a5c9a12a1d27))
+* disable SELinux label separation while the Docker socket is mounted ([#601](https://github.com/floci-io/testcontainers-floci/issues/601)) ([934adae](https://github.com/floci-io/testcontainers-floci/commit/934adae7e18b388000bb496f032ea0c356750fe9)), refs [#543](https://github.com/floci-io/testcontainers-floci/issues/543)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+    * io.floci:testcontainers-floci-bom bumped to 2.19.0
+
 ## [2.18.1](https://github.com/floci-io/testcontainers-floci/compare/v2.18.0...v2.18.1) (2026-12-19)
 
 
