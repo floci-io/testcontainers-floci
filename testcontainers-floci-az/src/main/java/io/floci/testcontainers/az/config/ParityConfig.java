@@ -2,7 +2,9 @@ package io.floci.testcontainers.az.config;
 
 import org.testcontainers.containers.Container;
 
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -278,28 +280,40 @@ public class ParityConfig {
      */
     public void applyEnvVarsToContainer(Container<?> container) {
         container.withEnv("FLOCI_AZ_PARITY", level.name().toLowerCase(Locale.ROOT));
-
-        applyOverride(container, "STRICT_TOKENS", strictTokens);
-        applyOverride(container, "SUBSCRIPTION_LISTING", subscriptionListing);
-        applyOverride(container, "STRICT_SUBSCRIPTIONS", strictSubscriptions);
-        applyOverride(container, "RESOURCE_GROUP_SEMANTICS", resourceGroupSemantics);
-        applyOverride(container, "RESOURCE_GROUP_DELETE", resourceGroupDelete);
-        applyOverride(container, "STRICT_RESOURCE_GROUPS", strictResourceGroups);
-        applyOverride(container, "STRICT_PROVIDERS", strictProviders);
-        applyOverride(container, "STRICT_NAMES", strictNames);
-        applyOverride(container, "LOCATION_NORMALIZE", locationNormalize);
-        applyOverride(container, "STRICT_LOCATIONS", strictLocations);
-        applyOverride(container, "TENANT_SCOPING", tenantScoping);
-        applyOverride(container, "STRICT_SEARCH_KEYS", strictSearchKeys);
-        applyOverride(container, "STRICT_STORAGE_KEYS", strictStorageKeys);
-        applyOverride(container, "STRICT_DIAGNOSTIC_SETTINGS", strictDiagnosticSettings);
-        applyOverride(container, "STRICT_STORAGE_ACCESS", strictStorageAccess);
+        getOverrideEnvVars().forEach(container::withEnv);
     }
 
-    private static void applyOverride(Container<?> container, String name, Boolean value) {
-        if (value != null) {
-            container.withEnv("FLOCI_AZ_PARITY_OVERRIDES_" + name, String.valueOf(value));
+    /**
+     * Returns the environment variable of every override this configuration sets, with its value. An override
+     * that follows the level has no entry.
+     *
+     * @return the override variables, in declaration order
+     */
+    public Map<String, String> getOverrideEnvVars() {
+        Map<String, String> variables = new LinkedHashMap<>();
+        putOverride(variables, "STRICT_TOKENS", strictTokens);
+        putOverride(variables, "SUBSCRIPTION_LISTING", subscriptionListing);
+        putOverride(variables, "STRICT_SUBSCRIPTIONS", strictSubscriptions);
+        putOverride(variables, "RESOURCE_GROUP_SEMANTICS", resourceGroupSemantics);
+        putOverride(variables, "RESOURCE_GROUP_DELETE", resourceGroupDelete);
+        putOverride(variables, "STRICT_RESOURCE_GROUPS", strictResourceGroups);
+        putOverride(variables, "STRICT_PROVIDERS", strictProviders);
+        putOverride(variables, "STRICT_NAMES", strictNames);
+        putOverride(variables, "LOCATION_NORMALIZE", locationNormalize);
+        putOverride(variables, "STRICT_LOCATIONS", strictLocations);
+        putOverride(variables, "TENANT_SCOPING", tenantScoping);
+        putOverride(variables, "STRICT_SEARCH_KEYS", strictSearchKeys);
+        putOverride(variables, "STRICT_STORAGE_KEYS", strictStorageKeys);
+        putOverride(variables, "STRICT_DIAGNOSTIC_SETTINGS", strictDiagnosticSettings);
+        putOverride(variables, "STRICT_STORAGE_ACCESS", strictStorageAccess);
+        return variables;
+    }
+
+    private static void putOverride(Map<String, String> variables, String name, Boolean value) {
+        if (value == null) {
+            return;
         }
+        variables.put("FLOCI_AZ_PARITY_OVERRIDES_" + name, String.valueOf(value));
     }
 
     /**

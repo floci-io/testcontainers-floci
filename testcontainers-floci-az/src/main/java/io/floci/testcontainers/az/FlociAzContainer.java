@@ -10,6 +10,10 @@ import io.floci.testcontainers.core.CloudDescriptor;
 import io.floci.testcontainers.core.ControlPlanePaths;
 import org.testcontainers.utility.DockerImageName;
 
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -81,6 +85,8 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
     private AuthConfig authConfig = AuthConfig.builder().build();
     private DirectoryConfig directoryConfig = DirectoryConfig.builder().build();
     private ParityConfig parityConfig = ParityConfig.builder().build();
+    /** Parity override variables that {@link #withParityConfig(Consumer)} wrote and no later {@code withEnv} replaced. */
+    private final Set<String> parityOverrideVariables = new HashSet<>();
 
     // Service configs
     private final ServiceConfigRef<BlobConfig> blobConfig = registerServiceConfig(BlobConfig.builder().build());
@@ -152,7 +158,7 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
         tlsConfig.applyEnvVarsToContainer(this);
         authConfig.applyEnvVarsToContainer(this);
         directoryConfig.applyEnvVarsToContainer(this);
-        parityConfig.applyEnvVarsToContainer(this);
+        applyParityConfig();
     }
 
     /**
@@ -317,8 +323,39 @@ public class FlociAzContainer extends AbstractFlociContainer<FlociAzContainer> {
         ParityConfig.Builder builder = parityConfig.toBuilder();
         configurer.accept(builder);
         this.parityConfig = builder.build();
-        parityConfig.applyEnvVarsToContainer(this);
+        applyParityConfig();
         return this;
+    }
+
+    private void applyParityConfig() {
+        Map<String, String> overrides = parityConfig.getOverrideEnvVars();
+        // A cleared override follows the level again, unless the caller has written its variable since.
+        for (String variable : List.copyOf(parityOverrideVariables)) {
+            if (!overrides.containsKey(variable)) {
+                getEnvMap().remove(variable);
+                parityOverrideVariables.remove(variable);
+            }
+        }
+        parityConfig.applyEnvVarsToContainer(this);
+        parityOverrideVariables.addAll(overrides.keySet());
+    }
+
+    /**
+     * Sets an environment value, as {@link AbstractFlociContainer#withEnv(String, String)} does. A parity override
+     * variable set this way belongs to the caller: clearing that override with {@link #withParityConfig(Consumer)}
+     * leaves it in place.
+     *
+     * @param key the environment variable
+     * @param value its value
+     * @return this container
+     */
+    @Override
+    public FlociAzContainer withEnv(String key, String value) {
+        // The superclass constructor sets variables before this class's fields are initialized.
+        if (parityOverrideVariables != null) {
+            parityOverrideVariables.remove(key);
+        }
+        return super.withEnv(key, value);
     }
 
     /**
