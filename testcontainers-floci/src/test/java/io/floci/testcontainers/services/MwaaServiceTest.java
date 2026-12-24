@@ -51,7 +51,12 @@ class MwaaServiceTest extends AbstractServiceTest {
                 .name(ENVIRONMENT_NAME)
                 .executionRoleArn("arn:aws:iam::000000000000:role/mwaa-role")
                 .sourceBucketArn("arn:aws:s3:::" + SOURCE_BUCKET)
-                .dagS3Path("dags"));
+                .dagS3Path("dags")
+                // Required, as in AWS: two subnets and at least one security group. Floci accepts IDs
+                // EC2 does not know and then keeps the Airflow container off any VPC network.
+                .networkConfiguration(n -> n
+                        .subnetIds("subnet-mwaa-a", "subnet-mwaa-b")
+                        .securityGroupIds("sg-mwaa")));
 
         assertThat(response.arn()).isNotBlank();
     }
