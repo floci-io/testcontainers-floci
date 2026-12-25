@@ -53,11 +53,19 @@ class OpenSearchServiceTest extends AbstractServiceTest {
     @Test
     @Order(2)
     void shouldDescribeDomain() {
-        DomainStatus status = openSearch.describeDomain(b -> b.domainName(domainName)).domainStatus();
+        // On a cold image cache CreateDomain answers while the OpenSearch image is still downloading and starts
+        // the domain in the background, as AWS does: the domain reports processing and has no endpoint until then.
+        await().atMost(Duration.ofMinutes(5))
+                .pollInterval(Duration.ofSeconds(2))
+                .untilAsserted(() -> {
+                    DomainStatus status = openSearch.describeDomain(b -> b.domainName(domainName)).domainStatus();
+                    assertThat(status.processing()).isFalse();
+                    assertThat(status.endpoint()).isNotBlank();
+                });
 
+        DomainStatus status = openSearch.describeDomain(b -> b.domainName(domainName)).domainStatus();
         assertThat(status.domainName()).isEqualTo(domainName);
         assertThat(status.arn()).isNotBlank();
-        assertThat(status.endpoint()).isNotBlank();
     }
 
     @Test
