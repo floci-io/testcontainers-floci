@@ -123,7 +123,10 @@ class MwaaServiceTest extends AbstractServiceTest {
     void shouldDeleteEnvironment() {
         mwaa.deleteEnvironment(b -> b.name(ENVIRONMENT_NAME));
 
-        List<String> environments = mwaa.listEnvironments(b -> {}).environments();
-        assertThat(environments).doesNotContain(ENVIRONMENT_NAME);
+        // As in AWS, the environment can stay listed as DELETING until its containers are removed.
+        await().atMost(Duration.ofMinutes(2))
+                .pollInterval(Duration.ofSeconds(2))
+                .untilAsserted(() -> assertThat(mwaa.listEnvironments(b -> {}).environments())
+                        .doesNotContain(ENVIRONMENT_NAME));
     }
 }
