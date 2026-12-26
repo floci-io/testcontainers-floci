@@ -14,6 +14,16 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Test-only: keeps every Netty module on one patched version, in place of the older,
+                 vulnerable ones that test clients pull in (Lettuce, the Google libraries-bom).
+                 Imported first because the first BOM that manages an artifact wins. -->
+            <dependency>
+                <groupId>io.netty</groupId>
+                <artifactId>netty-bom</artifactId>
+                <version>4.1.142.Final</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>com.google.cloud</groupId>
                 <artifactId>libraries-bom</artifactId>
