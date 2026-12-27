@@ -14,6 +14,34 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- Test-only: keeps every Netty module on one patched version, in place of the older,
+                 vulnerable ones that test clients pull in (Lettuce, the Google libraries-bom).
+                 Imported first because the first BOM that manages an artifact wins. -->
+            <dependency>
+                <groupId>io.netty</groupId>
+                <artifactId>netty-bom</artifactId>
+                <version>4.1.142.Final</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Test-only: patched versions of transitive test dependencies.
+                 Lettuce 6.9 brings reactor-core 3.6 (no 3.7 release is patched); kafka-clients 4.4
+                 brings vulnerable lz4-java and snappy-java. -->
+            <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-core</artifactId>
+                <version>3.8.10</version>
+            </dependency>
+            <dependency>
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>1.11.4</version>
+            </dependency>
+            <dependency>
+                <groupId>org.xerial.snappy</groupId>
+                <artifactId>snappy-java</artifactId>
+                <version>1.1.10.13</version>
+            </dependency>
             <dependency>
                 <groupId>software.amazon.awssdk</groupId>
                 <artifactId>bom</artifactId>
