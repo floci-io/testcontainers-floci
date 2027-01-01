@@ -23,7 +23,8 @@ class ControlCatalogServiceTest extends AbstractServiceTest {
         var control = controlCatalog.getControl(b -> b.controlArn(CONTROL_ARN));
 
         assertThat(control.arn()).isEqualTo(CONTROL_ARN);
-        assertThat(control.implementation().identifier()).isEqualTo("CT.S3.PV.5");
+        // Floci 2.8.0 matches AWS: the CT.S3.PV.5 alias is not repeated as the implementation identifier.
+        assertThat(control.aliases()).contains("CT.S3.PV.5");
     }
 
     @Test
